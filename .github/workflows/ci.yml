@@ -1,0 +1,72 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: wdos-jrpg
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: treytomes/wdos
+          ref: beac7a7e36fc2630e02b393a902cf9e6ff1061ec
+          path: wdos
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run all discovered suites
+        working-directory: wdos-jrpg
+        run: node tools/test-all.mjs
+      - name: Coverage scope
+        if: always()
+        run: |
+          echo 'Line coverage: UNVERIFIED. No compiled Lisp VM to game-source mapping.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Target: 80%, reported rather than gated; harness execution is not game-source coverage.' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: |
+            wdos-jrpg/.test-artifacts/results.json
+            wdos-jrpg/.test-artifacts/*.png
+          if-no-files-found: warn
+
+  issue-references:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check title and commit references; preserve owner completion
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python .opencode/skills/sdd/scripts/check_issue_refs.py --title "$PR_TITLE" --base "$BASE_SHA" --head "$HEAD_SHA"
+          node tools/check-pr-policy.mjs

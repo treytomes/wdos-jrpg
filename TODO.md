@@ -1,5 +1,9 @@
 # JRPG roadmap
 
+This is a planning backlog, not an accepted spec. Follow `AGENTS.md`; behavior
+changes require an accepted GitHub issue. SDD adoption is tracked in
+[issue #1](https://github.com/treytomes/wdos-jrpg/issues/1), not in this checklist.
+
 Give the player reasons to explore Mosswater while preserving the standalone
 game, scene transitions, collision, pause behavior, caching and cleanup.
 
@@ -77,6 +81,9 @@ Planned only for now; establish the clock and lighting before adding schedules.
 
 ## Technical foundation
 
+- [ ] Improve repeated VS Code preview startup with persistent asset caching;
+  shape and accept [draft spec #2](https://github.com/treytomes/wdos-jrpg/issues/2)
+  before changing behavior.
 - [ ] Plan additional artwork around the current **64-image limit**, using
   shared artwork or scene-specific loading before expanding image banks.
 - [ ] Extend model/runtime regressions and `ACCEPTANCE.md` alongside features.

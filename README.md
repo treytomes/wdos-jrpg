@@ -1,5 +1,10 @@
 # JRPG prototype
 
+Development follows [SDD](AGENTS.md). Contracts and delivery status live in
+[GitHub issues](https://github.com/treytomes/wdos-jrpg/issues); `TODO.md` is a
+planning backlog. New clones enable the issue-reference hook once with
+`sh .opencode/skills/sdd/scripts/install_hook.sh` (preserve existing hooks).
+
 An independent copy of the current **working wdos JRPG demo**, ready to become
 a larger project. The original `wdos/docs/examples/jrpg-scene.lisp` is unchanged;
 this folder is not automatically synchronized with it.
@@ -35,6 +40,20 @@ In VS Code, open **`jrpg.lisp`** and choose **wdos: Run in wdos Preview**.
 not for playing the game. After configuration changes, reload project
 configuration and explicitly restart any old REPL/terminal before retrying.
 The manifest points to the sibling `../wdos` checkout.
+
+## All checks
+
+With Node.js 24+, Python 3.9+ and the sibling `../wdos` checkout:
+
+```sh
+node tools/test-all.mjs
+```
+
+This discovers unit/guardrail tests, runtime/model/cache/gameplay tests, and the
+real VS Code boot test. Use `--list` to inspect discovery without execution.
+CI uses the published wdos revision pinned in `.github/workflows/ci.yml`.
+Overall Lisp game-source line coverage is currently **UNVERIFIED**; the 80%
+target is reported, not a merge gate. See `AGENTS.md` for ownership and QA rules.
 
 ## What is here
 

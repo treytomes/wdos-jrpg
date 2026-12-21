@@ -1,0 +1,23 @@
+{
+  "repository": "treytomes/spec-driven-design",
+  "commit": "6686cf973e53d74a1db34ea73c3cf138b66ce427",
+  "status": "Unreleased clean-checkout snapshot; not a certified release",
+  "files": {
+    "skills/sdd/SKILL.md": "db3a55184b09ef18c22dc2bb1ff87ab20d584df0f35848fe1a73a12424095bfd",
+    "skills/sdd/assets/epic-template.md": "bfa5972b7723b8f81664bb2fd6398a6f7b1a1cb44188c1db47368df31bbc4b5b",
+    "skills/sdd/assets/issue-template.md": "b1f692afc2cd39bc2d9b8c349b467cd1e2fa3e3718d3a6205e2cf48d0e1a4778",
+    "skills/sdd/assets/story-template.md": "ec2bf24bde1bd59cd512e40568177870da327601f9a751b7242b04252b8723d3",
+    "skills/sdd/references/build.md": "a91854139ef0f3be13671b968e731b937272f5e2f2a10ceb5cfcf83c2a4d566e",
+    "skills/sdd/references/defects.md": "ff07668430a9df6ca5042aab1b20c55944d00a7b05f626e5a6e12cbe56a5066a",
+    "skills/sdd/references/issues.md": "eafe0668bca99ec49fb0f627ced8f7d1039b08e48e0339949d7cd6dec7a8159e",
+    "skills/sdd/references/review.md": "e91ef36c979554d13507719115f41d0519e323635b883a0837e311d2aaa01ace",
+    "skills/sdd/references/setup.md": "07f43d02c8ef8e17da61698eadd4c8b8fcd200c7ba40ff4616f93d2251a350f3",
+    "skills/sdd/references/shape.md": "ea2156dd2134c2fd8fcfb8c85c671be47b774a4224dae06a61eb6339c562ccb3",
+    "skills/sdd/references/verify.md": "02467db7dc786e72dc26c5d01c1b692797ed366016ea290376e18f04c8fe6ea6",
+    "skills/sdd/scripts/check_issue_refs.py": "091c971acede64c928c874837d4e39b75054c5d5b633ab9ee9f55b0cb426d342",
+    "skills/sdd/scripts/github_check.py": "318ac11393676d1c0556be7fe10755d60e14327febbf41761d2571c97fb8c46f",
+    "skills/sdd/scripts/handoff_check.sh": "42ce41bc9b895c486fcbe0914779b3f1a5218f1d9949ae2bb8fa8386ea235f52",
+    "skills/sdd/scripts/install_hook.sh": "0127647f7934b1e664b639afb44230ce7f154fdea4da5fd3dbe07ff7e26bff49",
+    "skills/sdd/scripts/watch_pr.sh": "f38715eb7f8bd0f5f481d332557cd52b3f7fdeb49c10f8cc129f252958db9ca1"
+  }
+}

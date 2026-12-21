@@ -1,8 +1,9 @@
 // Both evaluators plus compiled graphics with a synthetic canvas/keyboard; no OS audio.
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { writeTestArtifact } from './tools/write-test-artifact.mjs';
 import { compiledKernel, typeLines } from '../wdos/tools/cog-transcripts.mjs';
 import { APP_CONFIG } from '../wdos/tools/app-config.mjs';
 import { createRoot } from '../wdos/src/fs/root.js';
@@ -438,7 +439,7 @@ try {
     'decorative animation never allocates/rasterizes images');
   // Portable half-size CPU preview of the native bitmap planes and depth order.
   // This is not a screenshot/acceptance claim for the physical app.
-  function innPreview(path) {
+  function innPreview(name) {
     const width = 640, height = 512, data = new Uint8ClampedArray(width * height * 4);
     const atlas = encounterGround.image;
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
@@ -466,7 +467,7 @@ try {
         data[target + 3] = 255;
       }
     }
-    writeFileSync(path, encodePng({width, height, data}));
+    writeTestArtifact(root, name, encodePng({width, height, data}));
   }
   function assertOpaqueOverlap(actor, blanket, winner) {
     const a = actor.image, b = blanket.image;
@@ -550,7 +551,7 @@ try {
   [residents[0].x, residents[0].y] = guestPosition;
   assert.ok(blanket.image.data.some((value, index) => index % 4 === 3 && value === 0),
     'blanket keeps transparent padding around frame/pillow');
-  innPreview('/tmp/opencode/jrpg-inn-in-bed.png');
+  innPreview('jrpg-inn-in-bed.png');
   key('p');
   await until(() => textOf(manager.display(0)).includes('Paused'), 'pause while in bed');
   const bedPositions = manager.display(1).sprites.map(sprite => [sprite.x, sprite.y]);
@@ -564,7 +565,7 @@ try {
   await walkTo('ArrowDown', 5, 4);
   assert.ok(body.y > blanket.y, 'actor walking in front draws after blanket');
   assertOpaqueOverlap(body, blanket, body);
-  innPreview('/tmp/opencode/jrpg-inn-front-of-bed.png');
+  innPreview('jrpg-inn-front-of-bed.png');
   await walkTo('ArrowLeft', 4, 4);
   await walkTo('ArrowLeft', 3, 4);
   for (let row = 5; row <= 7; row++) await walkTo('ArrowDown', 3, row);
