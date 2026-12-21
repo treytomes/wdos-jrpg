@@ -41,7 +41,9 @@ jobs:
         if: always()
         with:
           name: test-results
-          path: wdos-jrpg/.test-artifacts/results.json
+          path: |
+            wdos-jrpg/.test-artifacts/results.json
+            wdos-jrpg/.test-artifacts/*.png
           if-no-files-found: warn
 
   issue-references:

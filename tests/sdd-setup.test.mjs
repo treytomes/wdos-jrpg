@@ -132,3 +132,16 @@ test('CI runs read-only PR/main checks with a pinned public runtime and no secre
   assert.ok(!workflow.includes('secrets.'));
   assert.match(workflow, /Line coverage: UNVERIFIED/);
 });
+
+test('test artifacts create their own project-local directory on a fresh host', async () => {
+  required('tools/write-test-artifact.mjs');
+  const { writeTestArtifact } = await import('../tools/write-test-artifact.mjs');
+  const directory = mkdtempSync(join(temporaryRoot, 'jrpg-artifacts-'));
+  try {
+    const pixels = Buffer.from([137, 80, 78, 71]);
+    const path = writeTestArtifact(directory, 'preview.png', pixels);
+    assert.equal(path, join(directory, '.test-artifacts', 'preview.png'));
+    assert.deepEqual(readFileSync(path), pixels);
+    assert.throws(() => writeTestArtifact(directory, '../outside.png', pixels), /filename/);
+  } finally { rmSync(directory, {recursive:true, force:true}); }
+});
