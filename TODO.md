@@ -7,6 +7,9 @@ contains links only; do not maintain a second status/checklist here.
 Follow [AGENTS.md](AGENTS.md). Behavior changes require a reviewed, explicitly
 accepted issue revision; creating an issue does not authorize implementation.
 Feature-specific regressions and named physical-app QA belong in each contract.
+To select work, read the issue's current contract and owner decisions. Use its
+approved revision and linked verification procedure, not this index alone, as
+the implementation authority.
 
 ## Feature work
 
