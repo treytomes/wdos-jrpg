@@ -1,90 +1,33 @@
-# JRPG roadmap
+# JRPG work index
 
-This is a planning backlog, not an accepted spec. Follow `AGENTS.md`; behavior
-changes require an accepted GitHub issue. SDD adoption is tracked in
-[issue #1](https://github.com/treytomes/wdos-jrpg/issues/1), not in this checklist.
+[GitHub Issues](https://github.com/treytomes/wdos-jrpg/issues) is the single
+source for work contracts, priorities, approval and delivery status. This file
+contains links only; do not maintain a second status/checklist here.
 
-Give the player reasons to explore Mosswater while preserving the standalone
-game, scene transitions, collision, pause behavior, caching and cleanup.
+Follow [AGENTS.md](AGENTS.md). Behavior changes require a reviewed, explicitly
+accepted issue revision; creating an issue does not authorize implementation.
+Feature-specific regressions and named physical-app QA belong in each contract.
+To select work, read the issue's current contract and owner decisions. Use its
+approved revision and linked verification procedure, not this index alone, as
+the implementation authority.
 
-## 1. Next milestone: Pip's lost keepsake
+## Feature work
 
-Build a complete 5–10 minute adventure connecting the inn and village.
+| Work area | Issue |
+| --- | --- |
+| Pip's lost-keepsake quest and tiny inventory | [#5](https://github.com/treytomes/wdos-jrpg/issues/5) |
+| Inn services, sitting and resting | [#7](https://github.com/treytomes/wdos-jrpg/issues/7) |
+| Authored dialogue choices and discovery-aware responses | [#8](https://github.com/treytomes/wdos-jrpg/issues/8) |
+| Shared day/night clock and world lighting | [#6](https://github.com/treytomes/wdos-jrpg/issues/6) |
+| Time-aware resident routines and evening lanterns | [#9](https://github.com/treytomes/wdos-jrpg/issues/9) |
+| A small new destination and secret | [#10](https://github.com/treytomes/wdos-jrpg/issues/10) |
+| Portrait dialogue, footsteps, ambience and room accents | [#11](https://github.com/treytomes/wdos-jrpg/issues/11) |
 
-- [ ] Write the quest: speak with Pip and Mara, follow clues outside, find the
-  keepsake, and return it for a reward.
-- [ ] Add a tiny inventory for quest items.
-- [ ] Track quest progress and prevent duplicate pickups/rewards.
-- [ ] Add quest-aware dialogue and a clear completion moment.
-- [ ] Test the complete quest across scene changes and F2 restart.
+## Technical and process work
 
-## 2. Make the inn useful
-
-- [ ] Let Space on a stool sit down, with a way to stand up again.
-- [ ] Offer “Rest until morning” when interacting with a bed.
-- [ ] Let Orin offer a room and supper.
-- [ ] Preserve blanket layering and actor collision during sitting/resting.
-
-## 3. Richer conversations
-
-- [ ] Add a few authored dialogue choices for each resident.
-- [ ] Change responses after discoveries and quest milestones.
-- [ ] Consider optional ELIZA chatter later; keep it separate from authored
-  quest dialogue and progression.
-
-## 4. Daily routines
-
-### Day/night clock and lighting
-
-Planned only for now; establish the clock and lighting before adding schedules.
-
-- [ ] Add a configurable game-time multiplier, initially **10× real time**:
-  one game hour takes six real minutes. Keep the rate easy to tune.
-- [ ] Keep one shared day/time across the village and inn, independent of the
-  scene-local animation clock that resets on transitions.
-- [ ] Advance time from active gameplay elapsed time; freeze during pause,
-  menus and dialogue, without catching up to wall-clock time on resume.
-- [ ] Show the current game time in the HUD and define F2's starting day/time.
-- [ ] Define smoothly interpolated dawn, daylight, dusk and night color/alpha
-  values rather than abrupt palette changes.
-- [ ] Prototype a translucent solid-color world overlay: warm at dawn/dusk,
-  cool blue and darker at night, with the UI remaining readable and untinted.
-  Evaluate layer placement first: UI/actors/terrain currently occupy slots
-  0/1/2, slot 3 is protected console, and slots 4–7 sit behind it. Consider
-  reusing the existing UI layer's translucent backgrounds if preferable.
-- [ ] Use softer, warmer indoor shading and keep lantern light visually useful
-  at night; avoid allocating additional bitmap images for lighting.
-- [ ] Make “Rest until morning” advance to the next defined morning, refresh
-  lighting and notify schedule/quest systems without simulating every skipped
-  movement step.
-- [ ] Test midnight rollover, multiplier changes, scene transitions, resting,
-  pause/resume, F2, grid toggling, overlay ownership and cleanup.
-
-### NPC schedules
-
-- [ ] Have guests eat, Nell clean rooms, and Orin visit the office.
-- [ ] Brighten lanterns toward evening.
-- [ ] Keep routines frozen during pause, menus and dialogue, and retain
-  off-scene state without simulating inactive actors.
-
-## 5. Another place to explore
-
-- [ ] Choose a small garden, woodland shrine, or cellar as the next destination.
-- [ ] Give it a distinct mood and a secret to discover.
-- [ ] Connect it through the existing scene/portal system.
-
-## 6. Presentation polish
-
-- [ ] Add a compact dialogue panel with character portraits.
-- [ ] Add subtle footsteps and room-specific ambience.
-- [ ] Add a few rugs, plants, and other details without overcrowding rooms.
-
-## Technical foundation
-
-- [ ] Improve repeated VS Code preview startup with persistent asset caching;
-  shape and accept [draft spec #2](https://github.com/treytomes/wdos-jrpg/issues/2)
-  before changing behavior.
-- [ ] Plan additional artwork around the current **64-image limit**, using
-  shared artwork or scene-specific loading before expanding image banks.
-- [ ] Extend model/runtime regressions and `ACCEPTANCE.md` alongside features.
-- [ ] Review new visuals and interactions in the physical app.
+| Work area | Issue |
+| --- | --- |
+| Persistent asset caching in VS Code preview | [#2](https://github.com/treytomes/wdos-jrpg/issues/2) |
+| Shared artwork and scene-specific image capacity planning | [#12](https://github.com/treytomes/wdos-jrpg/issues/12) |
+| SDD workflow adoption | [#1](https://github.com/treytomes/wdos-jrpg/issues/1) |
+| Roadmap-to-issues conversion and task-coverage record | [#4](https://github.com/treytomes/wdos-jrpg/issues/4) |
