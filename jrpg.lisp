@@ -1,0 +1,943 @@
+;;; Explicit game module; never loaded automatically by home initialization.
+;;; Run in a FRESH demo session: layers 0, 1 and 2 must be unused, including reserves.
+;;; (load ...) / (require ...) only define the demo; (run-file ...) runs it.
+;;; Independent JRPG prototype, copied from the working wdos demo.
+;;; Pictures and sound recipes live in this project's assets directory.
+;;; the ground is jrpg-tiles.svg rendered into a tile set and laid out as a
+;;; 32x32 Tiled map of 64x64 tiles on layer 2, with slime sprites on layer 1 and a
+;;; transparent console-ui on text layer 0. Arrows steer the slime, with
+;;; smooth 160ms steps, terrain/building collision and a following pixel camera.
+;;; Tiled H/V/D flags choose cached oriented tiles. Water alternates cached
+;;; reflected tiles every 400ms. Twelve reusable exterior pieces form a town
+;;; hall northeast of spawn; its door leads to a second inn map. The sign's
+;;; post has a swept ground collider; its board can overlap the slime behind.
+;;; Space while standing nearby touches the nearest sign/villager. Villagers
+;;; speak one canned line and reserve ground corridors against all actors.
+;;; View toggles pause/grid; the bottom bar shows position
+;;; and controls. File > Exit or Escape ends the compiled demo. For a finite
+;;; reference-evaluator smoke test, load quietly, then (demo-jrpg-scene 10):
+;;; finite tests render 32px artwork at 64px geometry to fit its replay journal.
+;;; Normal runs may write disposable cache PNGs; finite smoke writes no files.
+;;; Touches only layers 0/1/2 and restores input.
+;;; Quiet local SFX accompany step/bump, sign touch and UI toggles.
+;;; View > Sound effects / M mutes; browser sound needs genuine Enable sound.
+;;; Clips are rendered once per run; one owned voice is stopped on cleanup.
+;;; Direct startup shows a bounded loading log before library/assets work.
+;;; The same owned text plane is handed to the UI and released on abort/exit.
+;;; Escape cancels loading at stage boundaries. F1/Help lists controls.
+;;; F2/File restarts in place, keeping cached assets and grid/sound preferences.
+;;; Four seeded paper-doll villagers patrol validated roads using cached frames.
+(require 'console-ui)
+(define %jrpg-project-root
+  (let* ((file (current-load-path))
+         (absolute (cond ((string-prefix? "/" file) file)
+                         ((string-prefix? "~/" file)
+                          (string-append "/home/" (substring file 2)))
+                         (else (string-append (current-directory) "/" file)))))
+    (let loop ((i (- (string-length absolute) 1)))
+      (cond ((< i 0) (error "JRPG: initializer directory unavailable"))
+            ((char=? (string-ref absolute i) #\/) (substring absolute 0 (+ i 1)))
+            (else (loop (- i 1)))))))
+(define (%jrpg-asset-path relative)
+  (string-append %jrpg-project-root "assets/" relative))
+(load "cache.lisp")
+(load "villagers.lisp")
+(load "world.lisp")
+(load "furnishings.lisp")
+;; Quiet explicit loads prepare the finite/reference helpers. Direct run-file
+;; defers the heavier libraries until the loading panel is visible.
+(unless (main-module?)
+  (require 'svg)
+  (require 'sfx))
+
+(define (%jrpg-make-sounds)
+  ;; clips,one owned voice,enabled,last-cue-time,state. Never activate sound.
+  (let ((bank (vector '() #f #t -1000 'unavailable)))
+    (guard (e (else (vector-set! bank 2 #f) (vector-set! bank 4 'assets-refused)))
+      (require 'sfx)
+      (vector-set! bank 0
+        (map (lambda (name)
+               (cons name (sfx->clip (sfx-load
+                  (%jrpg-asset-path (string-append "sounds/" (symbol->string name) ".sfx"))))))
+             '(wall pickup rotate))))
+    (when (vector-ref bank 2)
+      (guard (e (else (vector-set! bank 2 #f) (vector-set! bank 4 'refused)))
+        (vector-set! bank 4 (audio-state))))
+    bank))
+
+(define (%jrpg-stop-sounds! bank)
+  (let ((voice (vector-ref bank 1)))
+    (if (not voice) #t
+        (guard (e (else (vector-set! bank 2 #f) (vector-set! bank 4 'refused) #f))
+          (when (eq? (audio-voice-state voice) 'playing) (audio-stop! voice))
+          (vector-set! bank 1 #f)
+          #t))))
+
+(define (%jrpg-loading-log overlay cancel)
+  ;; Preparation and gameplay share one general input owner. Read only at
+  ;; stage boundaries, never concurrently with the later ui-drive! reader.
+  (let ((history '()) (previous-size #f) (stage 0)
+        (theme (ui-theme color:light-gray (color 20 28 40) (color 30 50 70)
+                         color:blue color:white color:light-cyan color:dark-gray)))
+    (define (poll!)
+      (let loop ((remaining 64))
+        (when (> remaining 0)
+          (let ((event (input-read-event 0)))
+            (when event
+              (if (input-event-matches? event 'escape '() 'down) (cancel)
+                  (loop (- remaining 1))))))))
+    (lambda (message)
+      (poll!)
+      (set! stage (+ stage 1))
+      (set! history (cons message history))
+      (when (> (length history) 12)
+        (set! history (reverse (cdr (reverse history)))))
+      (let* ((size (display-dimensions overlay))
+             (width (min 74 (max 0 (- (car size) 4))))
+             (height (min 18 (max 0 (- (cadr size) 4))))
+             (r (ui-rectangle (max 0 (quotient (- (car size) width) 2))
+                              (max 0 (quotient (- (cadr size) height) 2)) width height))
+             (lines (let keep ((rest history) (count (max 0 (- height 5))) (out '()))
+                      (if (or (null? rest) (= count 0)) out
+                          (keep (cdr rest) (- count 1) (cons (car rest) out))))))
+        (unless (equal? size previous-size)
+          (display-clear! overlay)
+          (set! previous-size size))
+        (ui-draw-to-display! overlay r
+          (lambda ()
+            (ui-draw-window! r "Loading JRPG scene" theme)
+            (ui-write! r (+ (vector-ref r 0) 2) (+ (vector-ref r 1) 3)
+              (string-append "Stage " (number->string stage) " - Esc: cancel loading")
+              color:light-cyan (vector-ref theme 1))
+            (let show ((rest lines) (row (+ (vector-ref r 1) 4)))
+              (unless (null? rest)
+                (let ((current? (null? (cdr rest))))
+                  (ui-write! r (+ (vector-ref r 0) 2) row
+                    (string-append (if current? "> " "  ") (car rest))
+                    (if current? color:light-cyan color:light-gray) (vector-ref theme 1)))
+                (show (cdr rest) (+ row 1))))))
+        ;; Deliver the log and grant the page a frame before the next CPU stage.
+        (console-flush)
+        (wait-frame)
+        (poll!)))))
+
+(define (%jrpg-play-sound! bank cue now)
+  (and (vector-ref bank 2) (pair? (vector-ref bank 0))
+    (or (memq cue '(touch ui)) (>= (- now (vector-ref bank 3)) 100))
+    (guard (e (else
+               (vector-set! bank 2 #f) (vector-set! bank 4 'refused)
+               (%jrpg-stop-sounds! bank) #f))
+      (let ((state (audio-state)))
+        (vector-set! bank 4 state)
+        ;; No pending queue or retry: only this explicit event can play.
+        (and (eq? state 'ready) (%jrpg-stop-sounds! bank)
+          (let* ((name (case cue ((step blocked) 'wall) ((touch) 'pickup) (else 'rotate)))
+                 (gain (case cue ((step) 0.004) ((blocked) 0.012) ((touch) 0.02) (else 0.006)))
+                 (clip (cdr (assq name (vector-ref bank 0)))))
+            (vector-set! bank 3 now)
+            (vector-set! bank 1 (audio-play-voice! clip gain))
+            #t))))))
+
+(define jrpg-scene-cell 64)
+(define jrpg-scene-map #f)
+(define jrpg-scene-world #f)
+(define jrpg-scene-solid #f)
+(define jrpg-scene-water #f)
+(define jrpg-scene-transforms #f)
+(define jrpg-scene-tile-count 33)
+(load "tiles.lisp")
+(define jrpg-scene-id 'mosswater)
+(define jrpg-scene-portals '())
+(define jrpg-scene-actor-tags '())
+(define jrpg-scene-atlas #f)
+(define jrpg-scene-spawn #f)
+(define jrpg-scene-sign #f)
+(define jrpg-scene-sign-title #f)
+(define jrpg-scene-sign-message #f)
+(define jrpg-scene-entities '())
+
+(define (%jrpg-property datum name type . default)
+  (let ((property (find (lambda (p) (string=? (car p) name))
+                        (tiled-ref datum 'properties '()))))
+    (cond (property
+           (unless (eq? (cadr property) type) (error "JRPG: wrong property type" name))
+           (caddr property))
+          ((pair? default) (car default))
+          (else (error "JRPG: missing property" name)))))
+
+(define (%jrpg-object-position object width height)
+  (let* ((x (tiled-ref object 'x)) (y (tiled-ref object 'y))
+         (column (exact (floor (/ x 64)))) (row (exact (floor (/ y 64)))))
+    (unless (and (= x (* column 64)) (= y (* row 64))
+                 (<= 0 column) (< column width) (<= 0 row) (< row height)
+                 (= (tiled-ref object 'width) 64) (= (tiled-ref object 'height) 64))
+      (error "JRPG: entities must be in-bounds 64px grid rectangles"))
+    (list column row)))
+
+(define (%jrpg-install-world! world)
+  (%jrpg-use-world! (%jrpg-world-data world)))
+
+(define (%jrpg-load-world!)
+  (require 'tiled)
+  (%jrpg-install-world! (tiled-load (%jrpg-asset-path "maps/mosswater.tmx"))))
+
+(define (%jrpg-entity-bounds entity)
+  (let* ((r (vector-ref entity 3))
+         (x (+ (* (vector-ref entity 1) jrpg-scene-cell) (vector-ref r 0)))
+         (y (+ (* (vector-ref entity 2) jrpg-scene-cell) (vector-ref r 1))))
+    (list x y (+ x (vector-ref r 2)) (+ y (vector-ref r 3)))))
+
+(define (%jrpg-actor-sweep from-column from-row to-column to-row)
+  ;; Sweep a 20x12 ground footprint centered on the slime's feet/shadow.
+  ;; Steps are axis-aligned; testing the whole swept rectangle prevents
+  ;; tunnelling through a small post between otherwise clear tile endpoints.
+  (let* ((x0 (+ (* from-column jrpg-scene-cell) 32))
+         (y0 (+ (* from-row jrpg-scene-cell) 26))
+         (x1 (+ (* to-column jrpg-scene-cell) 32))
+         (y1 (+ (* to-row jrpg-scene-cell) 26))
+         (left (- (min x0 x1) 10)) (top (- (min y0 y1) 6))
+          (right (+ (max x0 x1) 10)) (bottom (+ (max y0 y1) 6)))
+     (list left top right bottom)))
+(define (%jrpg-bounds-overlap? a b)
+  ;; Edge contact is not overlap; tall artwork is not a ground collider.
+  (and (< (car a) (caddr b)) (> (caddr a) (car b))
+       (< (cadr a) (cadddr b)) (> (cadddr a) (cadr b))))
+(define (%jrpg-blocking-entity from-column from-row to-column to-row)
+  (let ((sweep (%jrpg-actor-sweep from-column from-row to-column to-row)))
+    (find (lambda (entity) (%jrpg-bounds-overlap? sweep (%jrpg-entity-bounds entity)))
+          jrpg-scene-entities)))
+
+(define (%jrpg-passable? column row)
+  (and (<= 0 row) (< row (vector-length jrpg-scene-map))
+       (<= 0 column) (< column (vector-length (vector-ref jrpg-scene-map row)))
+       (let ((tile (vector-ref (vector-ref jrpg-scene-map row) column)))
+         (and tile (not (vector-ref jrpg-scene-solid tile))))
+       #t))
+
+(define (%jrpg-near-sign? column row)
+  (and jrpg-scene-sign
+    (<= (+ (abs (- column (car jrpg-scene-sign)))
+           (abs (- row (cadr jrpg-scene-sign)))) 1)))
+
+(define (%jrpg-touch-target column row villagers)
+  ;; Actual interpolated positions determine reach, not hidden presentation.
+  ;; The sign wins equal distances; NPC ties retain population order.
+  (let ((target (and (%jrpg-near-sign? column row) 'sign))
+        (distance (if (%jrpg-near-sign? column row)
+          (+ (abs (- column (car jrpg-scene-sign))) (abs (- row (cadr jrpg-scene-sign)))) 2)))
+    (for-each (lambda (npc)
+      (let* ((position (%jrpg-npc-position npc))
+             (next (if (%jrpg-manager-counter-reach? column row npc) 1
+                       (+ (abs (- column (car position))) (abs (- row (cadr position)))))))
+        (when (and (<= next 1) (< next distance))
+          (set! target npc) (set! distance next)))) villagers)
+    target))
+(define (%jrpg-hint column row . populations)
+  (let ((target (%jrpg-touch-target column row (if (null? populations) '() (car populations)))))
+    (cond ((eq? target 'sign) "Space: touch sign")
+          (target (string-append "Space: touch " (symbol->string (vector-ref target 0))))
+          ((%jrpg-portal-for-step column row (if (eq? jrpg-scene-id 'inn) 'down 'up))
+           (if (eq? jrpg-scene-id 'inn) "Down: leave inn" "Up: enter inn"))
+          (else "Arrows: move"))))
+
+(define (%jrpg-camera column row width height)
+  ;; Follow interpolated feet, but present the shared camera on whole game
+  ;; pixels. Fractional drawImage edges expose seams between adjacent tiles,
+  ;; especially when VM zoom enlarges each backing pixel. Actors use the same
+  ;; offset; movement/collision retain their unrounded world coordinates.
+  ;; A viewport larger than the world pins that axis to zero.
+  (let ((world-width (* (vector-length (vector-ref jrpg-scene-map 0)) jrpg-scene-cell))
+        (world-height (* (vector-length jrpg-scene-map) jrpg-scene-cell)))
+    (list (max 0 (min (round (- (* (+ column 1/2) jrpg-scene-cell) (/ width 2)))
+                      (max 0 (- world-width width))))
+          (max 0 (min (round (- (+ (* row jrpg-scene-cell) 26) (/ height 2)))
+                      (max 0 (- world-height height)))))))
+
+(define (%jrpg-window-map camera-x camera-y . phase)
+  (let* ((height (vector-length jrpg-scene-map))
+         (width (vector-length (vector-ref jrpg-scene-map 0)))
+         (out (make-vector (- height camera-y) #f)))
+    (do ((y camera-y (+ y 1))) ((= y height))
+      (let ((row (make-vector (- width camera-x) #f)))
+        (do ((x camera-x (+ x 1))) ((= x width))
+          (let ((tile (vector-ref (vector-ref jrpg-scene-map y) x))
+                (flags (vector-ref (vector-ref jrpg-scene-transforms y) x)))
+            (vector-set! row (- x camera-x)
+               (and tile (%jrpg-tile-index tile flags (if (pair? phase) (car phase) 0))))))
+        (vector-set! out (- y camera-y) row)))
+    out))
+
+(define (%jrpg-transform-source x y cell flags)
+  ;; Inverse Tiled transform: undo H/V, then undo diagonal x/y swap.
+  (let ((u (if (>= flags 4) (- cell 1 x) x))
+        (v (if (odd? (quotient flags 2)) (- cell 1 y) y)))
+    (if (odd? flags) (cons v u) (cons u v))))
+
+(define (%jrpg-water-atlas raster cell)
+   ;; Share symmetric wall orientations; retain all other tiles' eight variants.
+   ;; 243 base variants plus eight animated-water tiles fit a 512x2048 PNG.
+  ;; All geometry is square; collision still uses the untransformed tile id.
+   (let* ((source (raster-rgba raster)) (source-width (* jrpg-scene-tile-count cell))
+          (width (* 8 cell))
+          (bytes (make-bytevector (* width cell %jrpg-atlas-rows 4) 0)))
+    (do ((flags 0 (+ flags 1))) ((= flags 8))
+      (do ((phase 0 (+ phase 1))) ((= phase 2))
+        (do ((tile 0 (+ tile 1))) ((= tile jrpg-scene-tile-count))
+          (when (and (or (= phase 0) (= tile jrpg-scene-water))
+                     (or (= phase 1) (= flags (%jrpg-tile-canonical-flags tile flags))))
+            (do ((y 0 (+ y 1))) ((= y cell))
+              (do ((x 0 (+ x 1))) ((= x cell))
+                (let* ((point (%jrpg-transform-source x y cell flags))
+                       (sx (if (= phase 1) (- cell 1 (car point)) (car point)))
+                        (from (* (+ (* tile cell) sx (* (cdr point) source-width)) 4))
+                        (index (%jrpg-tile-index tile flags phase))
+                        (to (* (+ (* (modulo index 8) cell) x
+                                  (* (+ y (* (quotient index 8) cell)) width)) 4)))
+                  (do ((channel 0 (+ channel 1))) ((= channel 4))
+                    (bytevector-u8-set! bytes (+ to channel)
+                      (bytevector-u8-ref source (+ from channel)))))))))))
+    bytes))
+
+(define (%jrpg-grid-bytes! bytes cell)
+   (let ((width (* 8 cell)) (height (* %jrpg-atlas-rows cell)))
+    (do ((y 0 (+ y 1))) ((= y height))
+      (do ((x 0 (+ x 1))) ((= x width))
+        (when (or (= (modulo x cell) 0) (= (modulo x cell) (- cell 1))
+                  (= (modulo y cell) 0) (= (modulo y cell) (- cell 1)))
+          (let ((at (* (+ x (* y width)) 4)))
+            (bytevector-u8-set! bytes at 40) (bytevector-u8-set! bytes (+ at 1) 40)
+            (bytevector-u8-set! bytes (+ at 2) 40) (bytevector-u8-set! bytes (+ at 3) 255))))))
+  bytes)
+
+(define %jrpg-sign-svg
+  "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"29\" y=\"27\" width=\"6\" height=\"29\" fill=\"#805020\"/><rect x=\"15\" y=\"10\" width=\"34\" height=\"22\" rx=\"2\" fill=\"#603810\"/><rect x=\"18\" y=\"13\" width=\"28\" height=\"16\" fill=\"#e8c880\"/><path d=\"M23 21H39M34 17L39 21L34 25\" stroke=\"#603810\" stroke-width=\"2\" fill=\"none\"/></svg>")
+
+(define (%jrpg-position! body under frames elapsed tick previous-frame)
+  (let ((margin (quotient jrpg-scene-cell 2))
+        (span (* (- (vector-length (vector-ref jrpg-scene-map 0)) 1)
+                 jrpg-scene-cell)))
+    (let* ((x (+ margin (if tick (quotient (* span tick) 9)
+                           (modulo (quotient elapsed 6) span))))
+           (frame (modulo (if tick (quotient tick 2) (quotient elapsed 120)) 4))
+           (y (* (cadr jrpg-scene-spawn) jrpg-scene-cell)))
+      (set-sprite-position! under x y)
+      (set-sprite-position! body x y)
+      (unless (= frame previous-frame)
+        (set-sprite-image! body (list-ref frames frame)))
+      frame)))
+
+(define (%jrpg-walk body under frames limit)
+  ;; Finite, low-resolution smoke test: no native UI/input scope.
+  (let loop ((tick 0) (previous-frame -1))
+    (unless (= tick limit)
+      (let ((frame (%jrpg-position! body under frames 0 tick previous-frame)))
+        (wait-frame)
+        (loop (+ tick 1) frame)))))
+
+(define (%jrpg-water-updates maps)
+  (let ((out (vector '() '())))
+    (do ((row 0 (+ row 1))) ((= row (vector-length jrpg-scene-map)))
+      (do ((column 0 (+ column 1))) ((= column (vector-length (vector-ref jrpg-scene-map row))))
+        (when (eqv? (vector-ref (vector-ref jrpg-scene-map row) column) jrpg-scene-water)
+          (do ((phase 0 (+ phase 1))) ((= phase 2))
+            (vector-set! out phase (cons
+              (list column row (vector-ref (vector-ref (vector-ref maps phase) row) column))
+              (vector-ref out phase)))))))
+    out))
+
+(define (%jrpg-ui overlay ground body under sign frames tiles grid-tiles sounds villagers worlds switch-actors! rebuild-furnishings! place-furnishings! animate-furnishings!)
+  (let* ((theme (ui-theme color:black color:transparent color:light-gray
+                          color:blue color:white color:red color:dark-gray))
+          (world-maps (vector (%jrpg-window-map 0 0 0) (%jrpg-window-map 0 0 1)))
+          (water-updates (%jrpg-water-updates world-maps))
+          (player-screen-x #f) (player-screen-y #f)
+         ;; column,row,animation-time,frame,paused,grid,camera-x,camera-y,
+         ;; viewport-width,viewport-height,status,motion,queued-key,water-phase,
+         ;; cached world-water maps. Camera coordinates are CSS pixels.
+          ;; Motion is #(from-x from-y to-x to-y ms key); tail is facing,
+          ;; blocked-flash milliseconds, applied tint and post-restart held keys.
+          (model (vector (car jrpg-scene-spawn) (cadr jrpg-scene-spawn) 0 -1 #f #f -1 -1 0 0
+                          (%jrpg-hint (car jrpg-scene-spawn) (cadr jrpg-scene-spawn) villagers)
+                          #f #f 0 world-maps
+                         'down 0 #f '()))
+         (bar (ui-menu-bar
+                (list (ui-menu-heading 'file "File" 'f
+                        (list (ui-menu-item 'exit "Exit" 'button #f #t)
+                              (ui-menu-item 'restart "Restart (F2)" 'button #f #t)))
+                      (ui-menu-heading 'view "View" 'v
+                        (list (ui-menu-item 'pause "Pause animation (P)" 'checkbox #f #t)
+                              (ui-menu-item 'grid "Tile grid (G)" 'checkbox #f #t)
+                              (ui-menu-item 'sound "Sound effects (M)" 'checkbox
+                                 (vector-ref sounds 2) (pair? (vector-ref sounds 0)))))
+                      (ui-menu-heading 'help "Help" 'h
+                        (list (ui-menu-item 'controls "Controls (F1)" 'button #f #t))))
+                theme "JRPG | F1 help | F2 restart | Esc exit")))
+    (define (status! app)
+      (ui-invalidate! app (ui-rectangle 0 (max 0 (- (cadr (ui-size app)) 1))
+                                      (car (ui-size app)) 1)))
+    (define (chrome! app)
+      (ui-invalidate! app (ui-rectangle 0 0 (car (ui-size app)) (min 6 (cadr (ui-size app))))))
+    (define (refresh-menu! app)
+      (ui-menu-bar-update! app bar
+        (list (ui-menu-heading 'file "File" 'f
+                (list (ui-menu-item 'exit "Exit" 'button #f #t)
+                      (ui-menu-item 'restart "Restart (F2)" 'button #f #t)))
+              (ui-menu-heading 'view "View" 'v
+                (list (ui-menu-item 'pause "Pause animation (P)" 'checkbox (vector-ref model 4) #t)
+                      (ui-menu-item 'grid "Tile grid (G)" 'checkbox (vector-ref model 5) #t)
+                      (ui-menu-item 'sound "Sound effects (M)" 'checkbox
+                        (vector-ref sounds 2) (pair? (vector-ref sounds 0)))))
+              (ui-menu-heading 'help "Help" 'h
+                (list (ui-menu-item 'controls "Controls (F1)" 'button #f #t))))))
+    (define (cue! app name)
+      (let ((enabled (vector-ref sounds 2)) (state (vector-ref sounds 4)))
+        (%jrpg-play-sound! sounds name (get-internal-real-time))
+        (unless (eq? enabled (vector-ref sounds 2)) (refresh-menu! app) (chrome! app))
+        (unless (eq? state (vector-ref sounds 4)) (status! app))))
+    (define (stop! app)
+      (let ((enabled (vector-ref sounds 2)) (state (vector-ref sounds 4)))
+        (%jrpg-stop-sounds! sounds)
+        (unless (eq? enabled (vector-ref sounds 2)) (refresh-menu! app) (chrome! app))
+         (unless (eq? state (vector-ref sounds 4)) (status! app))))
+    (define (change-scene! app id point)
+      ;; One input owner, one set of display layers, one active actor bank.
+      ;; Portal destinations were validated together before acquiring actors.
+      (stop! app)
+      (ui-menu-bar-close! app bar 'transition)
+      (set! villagers (switch-actors! id))
+      (%jrpg-use-world! (cdr (assq id worlds)))
+      (rebuild-furnishings!)
+      (set! world-maps (vector (%jrpg-window-map 0 0 0) (%jrpg-window-map 0 0 1)))
+      (set! water-updates (%jrpg-water-updates world-maps))
+      (for-each (lambda (entry) (vector-set! model (car entry) (cadr entry)))
+        '((2 0) (3 -1) (6 -1) (7 -1) (11 #f) (12 #f) (13 0) (15 down) (16 0)))
+      (vector-set! model 0 (car point)) (vector-set! model 1 (cadr point))
+      (vector-set! model 14 world-maps)
+      (vector-set! model 18 (filter input-key-down? '(left right up down)))
+      (vector-set! model 10 (%jrpg-hint (car point) (cadr point) villagers))
+      (set-sprite-visible! sign (and jrpg-scene-sign #t))
+      (set-tile-map! ground (vector-ref world-maps 0))
+      (display-clear! overlay)
+      (ui-invalidate! app #t)
+      (ui-input-boundary! app)
+      (cue! app 'ui))
+    (define (command! app id)
+      (case id
+        ((exit) (ui-quit! app))
+        ((controls) (help! app))
+        ((restart)
+         (switch-actors! 'reset)
+         (vector-set! model 4 #f)
+         (change-scene! app 'mosswater (vector-ref (cdr (assq 'mosswater worlds)) 7))
+         (refresh-menu! app) (chrome! app) (status! app)
+         (ui-input-boundary! app) (cue! app 'ui))
+        ((pause)
+         (vector-set! model 4 (not (vector-ref model 4)))
+         (stop! app)
+         (vector-set! model 10 (if (vector-ref model 4) "Paused: P to resume"
+                                  (%jrpg-hint (vector-ref model 0) (vector-ref model 1) villagers)))
+         (refresh-menu! app) (chrome! app) (status! app) (cue! app 'ui))
+        ((grid)
+         (vector-set! model 5 (not (vector-ref model 5)))
+         (set-display-tile-set! ground (if (vector-ref model 5) grid-tiles tiles))
+         (refresh-menu! app) (chrome! app) (status! app) (cue! app 'ui))
+        ((sound)
+         (if (pair? (vector-ref sounds 0))
+             (begin
+               (vector-set! sounds 2 (not (vector-ref sounds 2)))
+               (unless (vector-ref sounds 2) (stop! app))
+               (refresh-menu! app) (chrome! app) (status! app)
+               (when (vector-ref sounds 2) (cue! app 'ui)))
+             (begin (vector-set! model 10 "Sound assets unavailable") (status! app))))))
+    (define (move! app key)
+      (unless (or (vector-ref model 4) (memq key (vector-ref model 18)))
+        (if (vector-ref model 11)
+            (vector-set! model 12 key)
+             (let* ((dx (case key ((left) -1) ((right) 1) (else 0)))
+               (dy (case key ((up) -1) ((down) 1) (else 0)))
+               (x (+ (vector-ref model 0) dx)) (y (+ (vector-ref model 1) dy)))
+           (unless (eq? key (vector-ref model 15))
+             (vector-set! model 15 key) (status! app))
+           (let ((portal (%jrpg-portal-for-step (vector-ref model 0) (vector-ref model 1) key)))
+            (if portal
+                (change-scene! app (vector-ref portal 3)
+                  (list (vector-ref portal 4) (vector-ref portal 5)))
+             (if (%jrpg-passable? x y)
+                (let ((entity (or (%jrpg-blocking-entity (vector-ref model 0) (vector-ref model 1) x y)
+                                  (%jrpg-blocking-villager (vector-ref model 0) (vector-ref model 1) x y villagers #f))))
+                 (if entity
+                     (begin
+                       (vector-set! model 10
+                          (string-append "Blocked by " (symbol->string (vector-ref entity 0))
+                                         " at " (number->string x) "," (number->string y)))
+                        (vector-set! model 16 120)
+                        (status! app) (cue! app 'blocked))
+                       (begin
+                         (vector-set! model 11 (vector (vector-ref model 0) (vector-ref model 1) x y 0 key))
+                         (vector-set! model 10 "Moving - finish the step before interacting")
+                         (status! app)
+                         (cue! app 'step))))
+              (begin (vector-set! model 10
+                        (string-append "Blocked at " (number->string x) "," (number->string y)
+                                        ": terrain/building or map edge"))
+                      (vector-set! model 16 120)
+                       (status! app) (cue! app 'blocked)))))))))
+    (define (advance! app elapsed)
+      ;; At most two complete 160ms steps under ui-step!'s 250ms clamp.
+      ;; Held keys continue immediately, without waiting for OS autorepeat.
+      (let loop ((remaining elapsed) (budget 3))
+        (let ((motion (vector-ref model 11)))
+          (when (and motion (> remaining 0) (> budget 0))
+            (let ((used (min remaining (- 160 (vector-ref motion 4)))))
+              (vector-set! motion 4 (+ (vector-ref motion 4) used))
+              (when (= (vector-ref motion 4) 160)
+                (vector-set! model 0 (vector-ref motion 2))
+                (vector-set! model 1 (vector-ref motion 3))
+                (vector-set! model 11 #f)
+                (vector-set! model 10
+                   (%jrpg-hint (vector-ref model 0) (vector-ref model 1) villagers))
+                (status! app)
+                (let ((next (or (vector-ref model 12)
+                                (and (vector-ref motion 5) (input-key-down? (vector-ref motion 5))
+                                     (vector-ref motion 5)))))
+                  (vector-set! model 12 #f)
+                  (when next (move! app next)))
+                (loop (- remaining used) (- budget 1))))))))
+    (define (repair-modal! owner)
+      (for-each (lambda (r) (ui-invalidate! owner r)) (vector-ref owner 14))
+      (vector-set! owner 14 '())
+      (status! owner))
+    (define (help! app)
+      (ui-menu-bar-close! app bar 'help)
+      (stop! app) (cue! app 'ui)
+      (ui-open-dialog! app
+        (ui-alert-dialog "Controls"
+           "Arrows: smooth tile movement (hold to continue).\nWater, walls, furniture and actors are solid.\nInn: east along the trail, north onto the steps, then Up.\nInside: two bedrooms and an office north of the lobby;\nreception left, dining right. Down at the exit returns outside.\nSpace: touch a nearby sign/actor for one line of speech.\nP: pause. G: tile grid. M: sound.\nF2: restart both populations at the outdoor spawn;\nkeeps grid and sound settings. F1: this help.\nEscape: close menu/dialog, or exit.\nLoading: Escape cancels after the current stage.\nBrowser audio: click Enable sound first."
+          (lambda (owner result)
+             (vector-set! model 10 (%jrpg-hint (vector-ref model 0) (vector-ref model 1) villagers))
+            (repair-modal! owner))))
+      (status! app))
+    (define (touch! app)
+      (cond
+        ((vector-ref model 11)
+          (vector-set! model 10 "Finish the step before touching a sign/villager")
+         (status! app))
+         ((%jrpg-touch-target (vector-ref model 0) (vector-ref model 1) villagers)
+          => (lambda (target)
+           (let ((dialogue (if (eq? target 'sign)
+                              (list jrpg-scene-sign-title jrpg-scene-sign-message)
+                              (%jrpg-npc-dialogue target))))
+             (ui-menu-bar-close! app bar 'dialog)
+             (stop! app)
+             (vector-set! model 12 #f)
+             (cue! app 'touch)
+             (ui-open-dialog! app
+               (ui-alert-dialog (car dialogue) (cadr dialogue)
+                (lambda (owner result)
+                  ;; This owner repairs the transparent display; suppress the
+                  ;; standard modal's console-targeted uncover sink.
+                   (vector-set! model 18 (filter input-key-down? '(left right up down)))
+                   (vector-set! model 10 (%jrpg-hint (vector-ref model 0) (vector-ref model 1) villagers))
+                  (repair-modal! owner))))
+             (status! app))))
+        (else
+           (vector-set! model 10 "No sign/villager nearby: move closer")
+          (status! app))))
+    (ui-application model
+      (lambda (app size)
+        ;; Layout-only clear also removes hidden old footer backing on resize.
+        (display-clear! overlay)
+        (let ((page (display-size)))
+          (vector-set! model 8 (car page)) (vector-set! model 9 (cadr page)))
+        '())
+      (lambda (app event target)
+        (case (vector-ref event 0)
+          ((command) (command! app target))
+          ((menu-open menu-close)
+           (when (eq? (vector-ref event 0) 'menu-open) (stop! app))
+           (vector-set! model 12 #f)
+           (when (vector-ref model 11) (vector-set! (vector-ref model 11) 5 #f))
+           (chrome! app))
+          ((resize recovery)
+           (stop! app)
+           (ui-menu-bar-close! app bar (vector-ref event 0))
+           (vector-set! model 12 #f)
+            (when (vector-ref model 11) (vector-set! (vector-ref model 11) 5 #f))
+            (when (eq? (vector-ref event 0) 'recovery) (vector-set! model 18 '()))
+           (ui-invalidate! app #t))
+          (else
+            ;; Use the shared bar dispatcher/painter in this application's
+            ;; target-aware render callback, not ui-render!'s console sink.
+            (cond
+              ((and (eq? (vector-ref event 0) 'key) (eq? (vector-ref event 1) 'down)
+                    (null? (vector-ref event 4)) (memq (vector-ref event 2) '(f1 f2)))
+               (command! app (if (eq? (vector-ref event 2) 'f1) 'controls 'restart)))
+              ((%ui-menu-bar-dispatch! app bar event)
+                (when (or (eq? (vector-ref bar 6) #t) (pair? (vector-ref bar 6)))
+                  (chrome! app)))
+              (else
+                (when (and (eq? (vector-ref event 0) 'key)
+                           (null? (vector-ref event 4)))
+                  (let ((key (vector-ref event 2)) (edge (vector-ref event 1)))
+                    (cond ((eq? edge 'up)
+                           (vector-set! model 18 (filter (lambda (held) (not (eq? held key))) (vector-ref model 18)))
+                           (when (eq? key (vector-ref model 12)) (vector-set! model 12 #f)))
+                           ((and (memq edge '(down repeat)) (memq key '(left right up down)))
+                            (when (eq? edge 'down)
+                              (vector-set! model 18
+                                (filter (lambda (held) (not (eq? held key))) (vector-ref model 18))))
+                            (move! app key))
+                          ((eq? edge 'down)
+                           (case key ((escape) (ui-quit! app))
+                              ((p) (command! app 'pause)) ((g) (command! app 'grid))
+                              ((m) (command! app 'sound))
+                                ((space) (touch! app))))))))))))
+      (lambda (app now elapsed)
+        (unless (or (ui-menu-bar-active? bar) (ui-modal app) (vector-ref model 4))
+           (vector-set! model 2 (+ (vector-ref model 2) elapsed))
+           (animate-furnishings! (vector-ref model 2))
+          (vector-set! model 16 (max 0 (- (vector-ref model 16) elapsed)))
+          (advance! app (min elapsed 40))
+          (let* ((motion (vector-ref model 11))
+                 (player (list (vector-ref model 0) (vector-ref model 1)))
+                 (target (and motion (list (vector-ref motion 2) (vector-ref motion 3)))))
+             (for-each (lambda (npc) (%jrpg-npc-step! npc villagers player target (min elapsed 40))) villagers))
+          (unless (or (vector-ref model 11) (> (vector-ref model 16) 0))
+            (let ((hint (%jrpg-hint (vector-ref model 0) (vector-ref model 1) villagers)))
+              (unless (equal? hint (vector-ref model 10))
+                (vector-set! model 10 hint) (status! app)))))
+        (let* ((motion (vector-ref model 11))
+               (fraction (if motion (/ (vector-ref motion 4) 160.0) 0))
+               (wx (if motion (+ (vector-ref motion 0)
+                     (* (- (vector-ref motion 2) (vector-ref motion 0)) fraction)) (vector-ref model 0)))
+               (wy (if motion (+ (vector-ref motion 1)
+                     (* (- (vector-ref motion 3) (vector-ref motion 1)) fraction)) (vector-ref model 1)))
+               (camera (%jrpg-camera wx wy
+                                     (vector-ref model 8) (vector-ref model 9)))
+               (cx (car camera)) (cy (cadr camera))
+               (water (modulo (quotient (vector-ref model 2) 400) 2)))
+          (unless (and (= cx (vector-ref model 6)) (= cy (vector-ref model 7)))
+             (set-tile-origin! ground (- cx) (- cy))
+             (place-furnishings! cx cy)
+            (vector-set! model 6 cx) (vector-set! model 7 cy)
+            (when jrpg-scene-sign
+              (set-sprite-position! sign (- (* (+ (car jrpg-scene-sign) 1/2) jrpg-scene-cell) cx)
+                                         (- (+ (* (cadr jrpg-scene-sign) jrpg-scene-cell) 12) cy)))
+            (status! app))
+          (unless (= water (vector-ref model 13))
+            ;; Camera translation preserves the full world; only water changes
+            ;; select a cached full-map transaction.
+            (let ((updates (vector-ref water-updates water)))
+              (if (<= (length updates) 240)
+                  (set-tile-cells! ground updates)
+                  ;; Preserve whole-phase atomicity on unusually water-heavy maps.
+                  (set-tile-map! ground (vector-ref (vector-ref model 14) water))))
+            (vector-set! model 13 water))
+          (let* ((frame (modulo (quotient (vector-ref model 2) 120) 4))
+                 (x (- (* (+ wx 1/2) jrpg-scene-cell) cx))
+                  (y (- (* wy jrpg-scene-cell) 18 cy)))
+            (unless (and (equal? x player-screen-x) (equal? y player-screen-y))
+              (set-sprite-position! under x y) (set-sprite-position! body x y)
+              (set! player-screen-x x) (set! player-screen-y y))
+             (unless (= frame (vector-ref model 3))
+               (set-sprite-image! body (list-ref frames frame))
+               (vector-set! model 3 frame))
+             (let ((flash (> (vector-ref model 16) 0)))
+               (unless (eq? flash (vector-ref model 17))
+                 (set-sprite-tint! body (if flash (color 255 90 90) #f))
+                  (vector-set! model 17 flash))))
+          (for-each (lambda (npc)
+            (%jrpg-npc-place! npc cx cy
+              (not (or (ui-menu-bar-active? bar) (ui-modal app) (vector-ref model 4)))
+              (vector-ref model 8) (vector-ref model 9))) villagers)))
+      (lambda (app damage)
+        ;; Ordinary movement paints one footer row, not the whole text plane.
+        ;; Menu and modal changes paint only their owned/uncovered rectangles.
+        (let* ((surface (ui-surface app))
+               (regions (if (eq? damage #t)
+                  (append (list (ui-rectangle 0 0 (car (ui-size app)) (min 6 (cadr (ui-size app))))
+                               (ui-rectangle 0 (max 0 (- (cadr (ui-size app)) 1)) (car (ui-size app)) 1))
+                         (if (ui-modal app) (list (ui-dialog-rectangle (ui-size app) (ui-modal app))) '()))
+                 damage)))
+          (for-each (lambda (region)
+            (let ((r (ui-intersection surface region)))
+              (when r
+          (ui-draw-to-display! overlay r
+            (lambda ()
+              (do ((row (vector-ref r 1) (+ row 1)))
+                  ((= row (+ (vector-ref r 1) (vector-ref r 3))))
+                (ui-write! r (vector-ref r 0) row (make-string (vector-ref r 2) #\space)
+                           color:white color:transparent))
+              (%ui-draw-menu-bar! app bar #t)
+              (when (> (cadr (ui-size app)) 1)
+                (let* ((row (- (cadr (ui-size app)) 1))
+                       (status (ui-rectangle 0 row (car (ui-size app)) 1)))
+                  (ui-write! status 0 row (make-string (car (ui-size app)) #\space)
+                             color:white color:blue)
+                  (ui-write! status 0 row
+                    (string-append (if (eq? jrpg-scene-id 'inn) "Inn | " "") "Pos: " (number->string (vector-ref model 0)) ","
+                      (number->string (vector-ref model 1)) " | Camera: "
+                      (number->string (exact (floor (+ (vector-ref model 6) 0.5)))) ","
+                      (number->string (exact (floor (+ (vector-ref model 7) 0.5))))
+                      " | Face:" (case (vector-ref model 15) ((left) "L") ((right) "R") ((up) "U") (else "D"))
+                      (if (vector-ref model 4) " | Paused" "")
+                      " | Sound "
+                      (cond ((eq? (vector-ref sounds 4) 'refused) "error")
+                            ((eq? (vector-ref sounds 4) 'assets-refused) "assets")
+                            ((not (vector-ref sounds 2)) "off")
+                            (else (case (vector-ref sounds 4)
+                                    ((ready) "on") ((blocked) "locked")
+                                    ((suspended) "sleep") (else "n/a"))))
+                      " | " (vector-ref model 10)) color:white color:blue)))
+              (when (ui-modal app)
+                (ui-draw-dialog! (ui-modal app) (ui-size app)
+                                 (ui-dialog-theme color:transparent) #t)))))))
+            regions)
+          (vector-set! bar 7 '())))
+      (lambda (app) (%jrpg-stop-sounds! sounds)))))
+
+(define (demo-jrpg-scene . limits)
+  "Explore with smooth 160ms arrow steps, collision, animated water and console-ui.
+Direct startup shows a bounded loading log before sound/graphics preparation.
+Escape cancels loading at stage boundaries; F1 opens Help and F2 restarts without asset reload.
+Facing/hints and a brief blocked tint provide feedback; restart keeps grid/sound preferences.
+Held arrows continue without an OS-repeat delay; release finishes the current tile.
+Space touches the nearest sign/villager while standing; villagers speak a canned line.
+Ground footprints block all actor crossings; the sign blocks its post, not its board.
+View/P/G toggle pause and tile grid; View/M toggles optional quiet sound.
+Browser sound requires genuine Enable sound; no automatic activation or replay.
+File > Exit quits and stops only the demo's owned voice.
+Optional 1..10 frame limit provides a lower-resolution finite smoke test in either evaluator.
+Requires unused layers 0/1/2; Escape closes an open menu, or exits the scene.
+Restores input and releases graphics on exit."
+  (when (or (> (length limits) 1)
+            (and (pair? limits)
+                 (not (and (integer? (car limits)) (exact? (car limits))
+                           (<= 1 (car limits) 10)))))
+    (error "demo-jrpg-scene: optional frame limit must be an exact integer 1..10"))
+  (for-each (lambda (slot)
+              (unless (display-slot-unused? slot)
+                (error "demo-jrpg-scene: layers 0/1/2 and their reserves must be unused")))
+            '(0 1 2))
+  (when (and (null? limits) (ui-current-application))
+    (error "demo-jrpg-scene: nested UI refused"))
+  (let ((raster-cell (if (null? limits) jrpg-scene-cell (quotient jrpg-scene-cell 2)))
+        (sheet #f) (tiles #f) (grid-sheet #f) (grid-tiles #f)
+         (sign-image #f) (sign #f) (frames '()) (shadow #f) (body #f) (under #f) (villagers '())
+          (ground #f) (actors #f) (overlay #f) (sounds #f)
+           (worlds '()) (populations '()) (active-scene 'mosswater)
+             (furnishing-images (make-vector 8 #f)) (furnishings '())
+           (loading (lambda (message) #f))
+           (cached-image (%jrpg-image-cache (and (null? limits) (jrpg-asset-cache-enabled?))))
+           (cancel-token (vector 'jrpg-loading-cancelled)))
+    (define (all-villagers)
+       (if (null? populations) villagers (apply append (map cdr populations))))
+    (define (rebuild-furnishings!)
+      (for-each (lambda (entry)
+        (display-remove-sprite! actors (vector-ref entry 0))
+        (release-sprite! (vector-ref entry 0))) furnishings)
+      (set! furnishings '())
+      (for-each (lambda (point)
+        (let ((sprite (make-sprite (vector-ref furnishing-images (vector-ref point 0)))))
+          ;; Register ownership before attachment, including partial failures.
+           ;; sprite,world-x,depth-y,image-kind,last-phase,pendulum-offset
+           (set! furnishings (cons (vector sprite (vector-ref point 1) (vector-ref point 2)
+             (vector-ref point 0) -1 0) furnishings))
+          (display-add-sprite! actors sprite))) (%jrpg-furnishing-layout)))
+    (define (place-furnishings! cx cy)
+      (for-each (lambda (entry)
+        (set-sprite-position! (vector-ref entry 0)
+           (- (+ (vector-ref entry 1) (vector-ref entry 5)) cx)
+           (- (vector-ref entry 2) cy))) furnishings))
+    (define (animate-furnishings! time)
+      (for-each (lambda (entry)
+        (let ((kind (vector-ref entry 3)) (sprite (vector-ref entry 0)))
+          (when (memv kind '(6 7))
+            (let ((phase (%jrpg-furnishing-phase kind (vector-ref entry 1) (vector-ref entry 2) time)))
+              (unless (= phase (vector-ref entry 4))
+                (if (= kind 6)
+                    (let ((offset (%jrpg-pendulum-offset phase)))
+                      (set-sprite-x! sprite (+ (sprite-x sprite) (- offset (vector-ref entry 5))))
+                      (vector-set! entry 5 offset))
+                    (set-sprite-tint! sprite (%jrpg-lantern-tint phase)))
+                (vector-set! entry 4 phase)))))) furnishings))
+    (define (load-actor! npc)
+      (do ((frame 0 (+ frame 1))) ((= frame 12))
+        (loading (string-append "Loading " (symbol->string (vector-ref npc 0))
+          " frame " (number->string (+ frame 1)) "/12"))
+        (let ((document (villager-document (vector-ref npc 1)
+                (vector-ref villager-directions (quotient frame 3)) (modulo frame 3))))
+          (vector-set! (vector-ref npc 11) frame
+            (cached-image "villager" 64 96 (list (vector-ref npc 1) frame document)
+              (lambda () (svg->image document 64 96))))))
+      (vector-set! npc 12 (make-sprite (vector-ref (vector-ref npc 11) 0)))
+      (vector-set! npc 13 -1) (vector-set! npc 14 #f) (vector-set! npc 15 #f)
+      (vector-set! npc 17 #t))
+    (define (release-actor! npc)
+      (when (vector-ref npc 12)
+        (display-remove-sprite! actors (vector-ref npc 12))
+        (release-sprite! (vector-ref npc 12))
+        (vector-set! npc 12 #f))
+      (do ((frame 0 (+ frame 1))) ((= frame 12))
+        (when (vector-ref (vector-ref npc 11) frame)
+          (release-image! (vector-ref (vector-ref npc 11) frame))
+          (vector-set! (vector-ref npc 11) frame #f))))
+    (define (switch-actors! id)
+      (cond ((eq? id 'reset) (for-each %jrpg-npc-reset! (all-villagers)) villagers)
+            ((eq? id active-scene) villagers)
+            (else
+              (loading (if (eq? id 'inn) "Entering Mosswater Inn" "Returning to Mosswater"))
+              (for-each release-actor! villagers)
+              (set! villagers (cdr (assq id populations)))
+              (for-each (lambda (npc)
+                (load-actor! npc) (display-add-sprite! actors (vector-ref npc 12))) villagers)
+              (set! active-scene id)
+              villagers)))
+    (define (prepare-and-run!)
+        (when (null? limits)
+          (set! overlay (make-display 'text))
+          (install-display! overlay 0)
+          (set-display-colors! overlay color:white color:transparent)
+          (display-clear! overlay)
+          (set! loading (%jrpg-loading-log overlay (lambda () (raise cancel-token))))
+          (loading "Preparing demo")
+          (loading "Loading sound recipes")
+          (set! sounds (%jrpg-make-sounds)))
+        ;; Preparation: load cached images or render misses before the first frame.
+        (loading "Loading Tiled world and entity tags")
+        (%jrpg-load-world!)
+        (when (null? limits)
+          (set! worlds (list (cons 'mosswater (%jrpg-world-data jrpg-scene-world))
+            (cons 'inn (%jrpg-world-data (tiled-load (%jrpg-asset-path "maps/inn.tmx"))))))
+          (%jrpg-validate-connections! worlds))
+        (loading "Loading graphics library")
+        (require 'svg)
+        (loading "Loading cached terrain / rendering misses")
+        (let* ((document (svg-load jrpg-scene-atlas))
+               (bytes #f)
+                (width (* 8 raster-cell))
+                (height (* %jrpg-atlas-rows raster-cell)))
+          (define (terrain-bytes)
+            (unless bytes
+               (set! bytes (%jrpg-water-atlas
+                 (svg-render document (* jrpg-scene-tile-count raster-cell) raster-cell) raster-cell)))
+            bytes)
+          (if (null? limits)
+              (begin
+                (set! sheet (cached-image "terrain" width height (list document jrpg-scene-water)
+                  (lambda () (rgba->image width height (terrain-bytes)))))
+                (loading "Loading cached water animation and tile grid")
+                (set! grid-sheet (cached-image "terrain-grid" width height (list document jrpg-scene-water)
+                  (lambda () (rgba->image width height (%jrpg-grid-bytes! (terrain-bytes) raster-cell)))))
+                (set! grid-tiles (make-tile-set grid-sheet raster-cell raster-cell)))
+               (set! sheet (raster->image
+                 (svg-render document (* jrpg-scene-tile-count raster-cell) raster-cell)))))
+        (set! tiles (make-tile-set sheet raster-cell raster-cell))
+        (loading "Loading slime SVG")
+        (let ((slime (svg-load (%jrpg-asset-path "images/slime-walk.svg"))))
+          (for-each (lambda (id)
+                        (loading (string-append "Loading slime " id " (cache/render)"))
+                         (set! frames (append frames (list
+                           (if (null? limits)
+                              (cached-image "slime" 64 96 (list slime id '(0 -17/2 16 24))
+                                (lambda () (svg->image slime 64 96 'id id 'view-box 0 -17/2 16 24)))
+                             (svg->image slime raster-cell raster-cell 'id id))))))
+                     '("walk-1" "walk-2" "walk-3" "walk-4"))
+           (loading "Loading shadow (cache/render)")
+           (set! shadow (if (null? limits)
+              (cached-image "shadow" 64 96 (list slime '(0 -17/2 16 24))
+                (lambda () (svg->image slime 64 96 'id "shadow" 'view-box 0 -17/2 16 24)))
+             (svg->image slime raster-cell raster-cell 'id "shadow"))))
+        (set! under (make-sprite shadow))
+        (set! body (make-sprite (car frames)))
+        (when (null? limits)
+          (loading "Loading sign (cache/render)")
+          (set! sign-image (cached-image "sign" 64 96 (list %jrpg-sign-svg '(0 -36 64 96))
+            (lambda () (svg->image (string->svg %jrpg-sign-svg) 64 96 'view-box 0 -36 64 96))))
+          (set! sign (make-sprite sign-image))
+          (loading "Choosing villagers and road patrols")
+          (set! villagers (%jrpg-make-villagers (or (jrpg-villager-seed) (get-internal-real-time))))
+          (set! populations (list (cons 'mosswater villagers)
+            (cons 'inn (%jrpg-make-residents (vector-ref (cdr (assq 'inn worlds)) 13)))))
+         (for-each load-actor! villagers))
+        (when (null? limits)
+          (do ((index 0 (+ index 1))) ((= index 8))
+            (loading "Loading raised walls and blankets (cache/render)")
+            (let* ((source (%jrpg-furnishing-source index))
+                   (height (if (= index 5) 160 128)))
+              (vector-set! furnishing-images index
+                (cached-image "furnishing" 64 height (list source)
+                  (lambda () (svg->image (string->svg source) 64 height)))))))
+        (unless (= raster-cell jrpg-scene-cell)
+          (set-sprite-scale! under (/ jrpg-scene-cell raster-cell))
+          (set-sprite-scale! body (/ jrpg-scene-cell raster-cell)))
+        ;; The ground behind, the slime in front.
+        (loading "Installing the scene")
+        (set! ground (make-display 'tile)) ; keep transient authority out of globals/_
+        (install-display! ground 2)
+        (set-display-tile-set! ground tiles)
+        (set-cell-size! ground jrpg-scene-cell jrpg-scene-cell)
+        (set-tile-map! ground (if (null? limits) (%jrpg-window-map 0 0 0) jrpg-scene-map))
+        (set! actors (make-display 'sprite))
+        (install-display! actors 1)
+        (set-display-sort-by-y! actors #t)
+        (display-add-sprite! actors under)
+        (display-add-sprite! actors body)
+        (when sign (display-add-sprite! actors sign))
+         (for-each (lambda (npc) (display-add-sprite! actors (vector-ref npc 12))) villagers)
+        (when (null? limits) (rebuild-furnishings!))
+        (when (null? limits)
+          (let* ((page (display-size))
+                 (camera (%jrpg-camera (car jrpg-scene-spawn) (cadr jrpg-scene-spawn)
+                                       (car page) (cadr page)))
+                 (cx (car camera)) (cy (cadr camera))
+                 (x (- (* (+ (car jrpg-scene-spawn) 1/2) 64) cx))
+                 (y (- (* (cadr jrpg-scene-spawn) 64) 18 cy)))
+             (set-tile-origin! ground (- cx) (- cy))
+             (place-furnishings! cx cy)
+            (set-sprite-position! under x y) (set-sprite-position! body x y)
+            (set-sprite-position! sign (- (* (+ (car jrpg-scene-sign) 1/2) 64) cx)
+                                      (- (+ (* (cadr jrpg-scene-sign) 64) 12) cy))
+            (for-each (lambda (npc) (%jrpg-npc-place! npc cx cy #f (car page) (cadr page))) villagers)))
+        ;; No console screen lease: general input leaves program graphics visible.
+        (if (null? limits)
+            (begin
+              (loading "Ready - arrows explore, Space touches nearby actors")
+              (ui-drive! (%jrpg-ui overlay ground body under sign frames tiles grid-tiles sounds villagers worlds switch-actors! rebuild-furnishings! place-furnishings! animate-furnishings!)
+                  (ui-driver (lambda () (display-dimensions overlay))
+                             get-internal-real-time ui-read-events wait-frame console-flush)))
+             (%jrpg-walk body under frames (car limits))))
+    (guard (e ((eq? e cancel-token) (if #f #f)) (else (raise e)))
+      (dynamic-wind
+      (lambda () #f)
+      (lambda ()
+        (if (null? limits)
+            (with-input-events '(key pointer wheel resize) prepare-and-run!)
+            (prepare-and-run!)))
+      (lambda ()
+        (let ((failure #f))
+          (let ((clean (lambda (f) (guard (e (else (unless failure (set! failure e)))) (f)))))
+            (when actors (clean (lambda () (display-clear-sprites! actors))))
+            (for-each (lambda (sprite) (when sprite (clean (lambda () (release-sprite! sprite)))))
+              (append (list body under sign) (map (lambda (entry) (vector-ref entry 0)) furnishings)
+                (map (lambda (npc) (vector-ref npc 12)) (all-villagers))))
+            (for-each (lambda (image) (when image (clean (lambda () (release-image! image)))))
+              (append frames (list shadow sign-image sheet grid-sheet) (vector->list furnishing-images)
+                (apply append (map (lambda (npc) (vector->list (vector-ref npc 11))) (all-villagers)))))
+            (when ground
+              (clean (lambda () (clear! ground)))
+              (clean (lambda () (set-display-tile-set! ground #f))))
+            (when tiles (clean (lambda () (release-tile-set! tiles))))
+            (when grid-tiles (clean (lambda () (release-tile-set! grid-tiles))))
+            (for-each (lambda (plane)
+              (when plane
+                (clean (lambda () (uninstall-display! plane)))
+                (clean (lambda () (release-display! plane))))) (list overlay actors ground))
+            (when sounds (clean (lambda ()
+              (unless (%jrpg-stop-sounds! sounds) (error "demo-jrpg-scene: owned sound cleanup refused"))))))
+          (when failure (raise failure))))))))
+(define (jrpg-run! . options)
+  "Run this project's JRPG prototype. Optional 1..10 frame smoke limit."
+  (apply demo-jrpg-scene options))
+(unless (main-module?) (%jrpg-load-world!))
+(when (main-module?) (jrpg-run!))

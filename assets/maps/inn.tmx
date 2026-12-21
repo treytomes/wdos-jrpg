@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.10.2" name="Mosswater Inn" orientation="orthogonal" renderorder="right-down" width="20" height="16" tilewidth="64" tileheight="64" infinite="0" nextlayerid="3" nextobjectid="7">
+ <properties><property name="scene" type="string" value="inn"/></properties>
+ <tileset firstgid="1" source="../tilesets/terrain.tsx"/>
+ <layer id="1" name="Ground" width="20" height="16">
+  <data encoding="csv">
+2684354593,21,21,21,21,21,21,3221225503,21,21,21,21,21,3221225503,21,21,21,21,21,3221225505,
+2684354581,19,19,19,19,19,19,2684354581,19,19,19,19,19,2684354581,19,29,29,19,19,2684354581,
+2684354581,19,19,19,19,23,19,2684354581,19,19,23,19,19,2684354581,19,19,19,19,19,2684354581,
+2684354581,19,19,19,19,24,19,2684354581,19,19,24,19,19,2684354581,19,19,26,19,19,2684354581,
+2684354581,19,19,19,19,19,19,2684354581,19,19,19,19,19,2684354581,19,19,28,19,19,2684354581,
+2684354581,19,19,19,19,19,19,2684354581,19,19,19,19,19,2684354581,19,19,19,19,19,2684354581,
+2684354591,21,21,22,21,21,21,31,21,22,21,21,21,31,21,21,22,21,21,1610612767,
+2684354581,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,2684354581,
+2684354581,19,19,19,19,19,19,19,19,19,20,20,19,19,19,19,19,19,19,2684354581,
+2684354581,19,19,19,19,19,19,19,19,19,20,20,19,2684354593,21,21,22,21,21,1610612767,
+2684354581,19,19,19,25,25,25,25,19,19,20,20,19,2684354581,19,28,19,28,19,2684354581,
+2684354581,19,19,19,19,19,19,19,19,19,20,20,19,2684354581,19,27,19,27,19,2684354581,
+2684354581,19,19,19,19,19,19,19,19,19,20,20,19,2684354581,19,28,19,28,19,2684354581,
+2684354581,19,19,19,19,19,19,19,19,19,20,20,19,2684354581,19,19,19,19,19,2684354581,
+2684354581,19,19,19,19,19,19,19,19,19,20,20,19,19,19,19,19,19,19,2684354581,
+33,21,21,21,21,21,21,21,21,21,30,21,21,21,21,21,21,21,21,1610612769
+  </data>
+ </layer>
+ <objectgroup id="2" name="Entities" draworder="topdown">
+  <object id="1" name="Arrival" class="spawn" x="640" y="896" width="64" height="64"/>
+  <object id="2" name="Return to Mosswater" class="portal" x="640" y="960" width="64" height="64">
+   <properties>
+    <property name="direction" type="string" value="down"/>
+    <property name="destination" type="string" value="mosswater"/>
+    <property name="arrival-column" type="int" value="14"/>
+    <property name="arrival-row" type="int" value="14"/>
+   </properties>
+  </object>
+  <object id="3" name="Mara, guest" class="actor" x="128" y="192" width="64" height="64">
+   <properties>
+    <property name="role" type="string" value="guest"/>
+    <property name="seed" type="int" value="1207"/>
+    <property name="message" type="string" value="My child and I are resting here before tomorrow's journey. These beds are wonderfully soft!"/>
+   </properties>
+  </object>
+  <object id="4" name="Pip, child" class="actor" x="256" y="192" width="64" height="64">
+   <properties>
+    <property name="role" type="string" value="child"/>
+    <property name="seed" type="int" value="2249"/>
+    <property name="message" type="string" value="I counted all the ponds outside! Do you think there will be pancakes for breakfast?"/>
+   </properties>
+  </object>
+  <object id="5" name="Nell, cleaner" class="actor" x="512" y="512" width="64" height="64">
+   <properties>
+    <property name="role" type="string" value="cleaner"/>
+    <property name="seed" type="int" value="3313"/>
+    <property name="walk-column" type="int" value="8"/>
+    <property name="walk-row" type="int" value="12"/>
+    <property name="message" type="string" value="Fresh sheets upstairs and a polished lobby downstairs. Please wipe your feet before coming in!"/>
+   </properties>
+  </object>
+  <object id="6" name="Orin, manager" class="actor" x="320" y="576" width="64" height="64">
+   <properties>
+    <property name="role" type="string" value="manager"/>
+    <property name="seed" type="int" value="4421"/>
+    <property name="message" type="string" value="Welcome to Mosswater Inn! Two rooms upstairs, supper to the right, and my office beyond the hall. Make yourself at home."/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

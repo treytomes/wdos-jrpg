@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "sourceRoot": ".",
+  "runtimeRoot": "../wdos",
+  "applications": [
+    { "name": "JRPG prototype (graphics: use wdos Preview)", "entry": "jrpg.lisp", "profile": "interactive" },
+    { "name": "JRPG model and asset smoke tests", "entry": "tests.lisp", "profile": "clean-test" }
+  ],
+  "inventory": {
+    "code": ["init.lisp", "jrpg.lisp", "villagers.lisp", "vendor/model.lisp", "vendor/parts.lisp", "vendor/render.lisp"],
+    "fixtures": ["tests.lisp"],
+    "data": ["assets/**"]
+  }
+}

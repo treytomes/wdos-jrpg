@@ -1,0 +1,358 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Thirty-three 16x16 tiles: terrain, civic exterior and inn interior pieces.
+     Saved the way Inkscape saves: layers are groups with an
+     inkscape:label, styles are style attributes, and the editor's own
+     metadata rides along. Render the whole sheet at 528x16 (or 2112x64) and
+     cut it with make-tile-set, or one tile with 'view-box. -->
+<svg
+   width="2112"
+   height="64"
+   viewBox="0 0 528 16"
+   version="1.1"
+   id="svg1"
+   inkscape:version="1.3 (0e150ed6c4, 2023-07-21)"
+   sodipodi:docname="jrpg-tiles.svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:xlink="http://www.w3.org/1999/xlink"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:document-units="px"
+     showgrid="true"
+     inkscape:zoom="12"
+     inkscape:current-layer="grass" />
+  <defs
+     id="defs1">
+    <linearGradient
+       id="unusedSky"
+       inkscape:collect="always">
+      <stop style="stop-color:#88ccff;stop-opacity:1" offset="0" id="stop1" />
+      <stop style="stop-color:#ffffff;stop-opacity:1" offset="1" id="stop2" />
+    </linearGradient>
+  </defs>
+  <metadata
+     id="metadata1">
+    <title>JRPG ground tiles</title>
+  </metadata>
+  <g
+     inkscape:label="Grass"
+     inkscape:groupmode="layer"
+     id="grass">
+    <rect
+       style="fill:#44aa22;fill-opacity:1;stroke:none;stroke-width:0.264583;stroke-dasharray:none"
+       id="grass-ground"
+       width="16"
+       height="16"
+       x="0"
+       y="0"
+       shape-rendering="crispEdges" />
+    <path
+       style="fill:#2e7d18;stroke:none"
+       shape-rendering="crispEdges"
+       d="m 2,7 1,-3 1,2 1,-3 1,4 z m 7,6 1,-3 1,2 1,-3 1,4 z m -4,1 1,-3 1,2 1,-3 1,4 z"
+       id="grass-tufts" />
+  </g>
+  <g
+     inkscape:label="Water"
+     inkscape:groupmode="layer"
+     id="water"
+     transform="translate(16)">
+    <rect
+       fill="#2a6fdb"
+       id="water-ground"
+       width="16"
+       height="16"
+       x="0"
+       y="0"
+       shape-rendering="crispEdges" />
+    <path
+       style="fill:none;stroke:#9fd4ff;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:0.8"
+       d="M 2,5 Q 4,3 6,5 T 10,5 M 6,11 q 2,-2 4,0 t 4,0"
+       id="water-ripples" />
+  </g>
+  <g
+     inkscape:label="Path"
+     inkscape:groupmode="layer"
+     id="path"
+     transform="translate(32,0)">
+    <rect
+       style="fill:#44aa22"
+       id="path-grass"
+       width="16"
+       height="16"
+       x="0"
+       y="0"
+       shape-rendering="crispEdges" />
+     <!-- Only horizontal edging: a closed stroked rectangle leaked brown ink
+          left into the neighbouring water tile when the whole sheet rendered. -->
+     <path
+        style="fill:#c29a5b;stroke:none"
+        shape-rendering="crispEdges"
+        d="M 0,4 H 16 V 12 H 0 Z"
+        id="path-sand" />
+     <path
+        style="fill:none;stroke:#8a6a3a;stroke-width:0.5"
+        d="M 0,4 H 16 M 0,12 H 16"
+        id="path-horizontal-edge" />
+    <circle
+       style="fill:#7a6a55"
+       id="pebble-1"
+       cx="4"
+       cy="7"
+       r="1" />
+    <ellipse
+       style="fill:#7a6a55"
+       id="pebble-2"
+       cx="11"
+       cy="9.5"
+       rx="1.25"
+       ry="0.75" />
+  </g>
+  <g
+     inkscape:label="Tree"
+     inkscape:groupmode="layer"
+     id="tree"
+     transform="matrix(1,0,0,1,48,0)">
+    <rect
+       style="fill:#44aa22"
+       id="tree-grass"
+       width="16"
+       height="16"
+       x="0"
+       y="0"
+       shape-rendering="crispEdges" />
+    <ellipse
+       style="fill:#000000;opacity:0.25"
+       id="tree-shadow"
+       cx="8.5"
+       cy="14"
+       rx="5"
+       ry="1.5" />
+    <rect
+       fill="#6b4423"
+       id="tree-trunk"
+       x="7"
+       y="9"
+       width="3"
+       height="5" />
+    <path
+       style="fill:#1f6b2a;stroke:#123f19;stroke-width:0.75;stroke-linejoin:round"
+       d="M 8.5,1 C 13,1 15,5 13.5,8 C 12.5,11 4.5,11 3.5,8 C 2,5 4,1 8.5,1 Z"
+       id="tree-crown" />
+    <circle
+       fill="rgb(120, 200, 110)"
+       fill-opacity="0.6"
+       id="tree-highlight"
+       cx="6.5"
+       cy="4.5"
+       r="1.5" />
+  </g>
+  <g inkscape:label="Four-way path" inkscape:groupmode="layer" id="crossroads" transform="translate(64)">
+    <rect width="16" height="16" fill="#44aa22"/>
+    <path d="M4 0H12V4H16V12H12V16H4V12H0V4H4Z" fill="#c29a5b"/>
+    <path d="M4 0V4H0M12 0V4H16M0 12H4V16M16 12H12V16" fill="none" stroke="#8a6a3a" stroke-width="0.5"/>
+    <circle cx="7" cy="7" r="1" fill="#7a6a55"/>
+    <ellipse cx="10" cy="10" rx="1.25" ry="0.75" fill="#7a6a55"/>
+  </g>
+  <g inkscape:label="Three-way path (north east west)" inkscape:groupmode="layer" id="three-way" transform="translate(80)">
+    <rect width="16" height="16" fill="#44aa22"/>
+    <path d="M4 0H12V4H16V12H0V4H4Z" fill="#c29a5b"/>
+    <path d="M4 0V4H0M12 0V4H16M0 12H16" fill="none" stroke="#8a6a3a" stroke-width="0.5"/>
+    <circle cx="5" cy="8" r="1" fill="#7a6a55"/>
+    <ellipse cx="11" cy="9.5" rx="1.25" ry="0.75" fill="#7a6a55"/>
+  </g>
+  <!-- Original red-tile roof, plaster/timber and stone exterior pieces.
+       All joins cover the full tile; no transparent building seams. -->
+  <g inkscape:label="Roof ridge left" inkscape:groupmode="layer" id="roof-ridge-left" transform="translate(96)">
+    <rect width="16" height="16" fill="#993e36"/>
+    <path d="M0 0H16V3H3V16H0Z" fill="#542e30"/>
+    <path d="M3 3H16V5H3Z" fill="#df8860"/>
+    <path d="M3 8H16M3 12H16M8 5V8M12 8V12M7 12V16" stroke="#713332" stroke-width="1" fill="none"/>
+  </g>
+  <g inkscape:label="Roof ridge middle" inkscape:groupmode="layer" id="roof-ridge-middle" transform="translate(112)">
+    <rect width="16" height="16" fill="#993e36"/>
+    <rect width="16" height="3" fill="#542e30"/>
+    <rect y="3" width="16" height="2" fill="#df8860"/>
+    <path d="M0 8H16M0 12H16M4 5V8M12 5V8M8 8V12M4 12V16M12 12V16" stroke="#713332" stroke-width="1" fill="none"/>
+  </g>
+  <g inkscape:label="Roof ridge right" inkscape:groupmode="layer" id="roof-ridge-right" transform="translate(128)">
+    <rect width="16" height="16" fill="#993e36"/>
+    <path d="M0 0H16V16H13V3H0Z" fill="#542e30"/>
+    <path d="M0 3H13V5H0Z" fill="#df8860"/>
+    <path d="M0 8H13M0 12H13M8 5V8M4 8V12M9 12V16" stroke="#713332" stroke-width="1" fill="none"/>
+  </g>
+  <g inkscape:label="Roof eave left" inkscape:groupmode="layer" id="roof-eave-left" transform="translate(144)">
+    <rect width="16" height="16" fill="#b65342"/>
+    <rect width="3" height="16" fill="#542e30"/>
+    <path d="M3 4H16M3 8H16M3 12H16M8 0V4M12 4V8M7 8V12" stroke="#873b35" stroke-width="1" fill="none"/>
+    <rect y="13" width="16" height="3" fill="#542e30"/>
+    <rect x="3" y="12" width="13" height="1" fill="#e49a69"/>
+  </g>
+  <g inkscape:label="Roof eave middle" inkscape:groupmode="layer" id="roof-eave-middle" transform="translate(160)">
+    <rect width="16" height="16" fill="#b65342"/>
+    <path d="M0 4H16M0 8H16M0 12H16M4 0V4M12 0V4M8 4V8M4 8V12M12 8V12" stroke="#873b35" stroke-width="1" fill="none"/>
+    <rect y="13" width="16" height="3" fill="#542e30"/>
+    <rect y="12" width="16" height="1" fill="#e49a69"/>
+  </g>
+  <g inkscape:label="Roof eave right" inkscape:groupmode="layer" id="roof-eave-right" transform="translate(176)">
+    <rect width="16" height="16" fill="#b65342"/>
+    <rect x="13" width="3" height="16" fill="#542e30"/>
+    <path d="M0 4H13M0 8H13M0 12H13M8 0V4M4 4V8M9 8V12" stroke="#873b35" stroke-width="1" fill="none"/>
+    <rect y="13" width="16" height="3" fill="#542e30"/>
+    <rect y="12" width="13" height="1" fill="#e49a69"/>
+  </g>
+  <g inkscape:label="Outside wall left" inkscape:groupmode="layer" id="wall-left" transform="translate(192)">
+    <rect width="16" height="16" fill="#ead5a2"/>
+    <rect width="3" height="16" fill="#654b37"/>
+    <rect x="3" width="13" height="2" fill="#b29369"/>
+    <rect y="13" width="16" height="3" fill="#817e79"/>
+    <path d="M3 13H16M8 13V16" stroke="#555655" stroke-width="1" fill="none"/>
+    <path d="M4 4L12 12" stroke="#b29369" stroke-width="1" fill="none"/>
+  </g>
+  <g inkscape:label="Outside wall middle" inkscape:groupmode="layer" id="wall-middle" transform="translate(208)">
+    <rect width="16" height="16" fill="#ead5a2"/>
+    <rect width="16" height="2" fill="#b29369"/>
+    <rect y="13" width="16" height="3" fill="#817e79"/>
+    <path d="M0 13H16M8 13V16" stroke="#555655" stroke-width="1" fill="none"/>
+    <path d="M3 6H6M11 9H14" stroke="#cfb884" stroke-width="1" fill="none"/>
+  </g>
+  <g inkscape:label="Outside wall right" inkscape:groupmode="layer" id="wall-right" transform="translate(224)">
+    <rect width="16" height="16" fill="#ead5a2"/>
+    <rect x="13" width="3" height="16" fill="#654b37"/>
+    <rect width="13" height="2" fill="#b29369"/>
+    <rect y="13" width="16" height="3" fill="#817e79"/>
+    <path d="M0 13H13M8 13V16" stroke="#555655" stroke-width="1" fill="none"/>
+    <path d="M12 4L4 12" stroke="#b29369" stroke-width="1" fill="none"/>
+  </g>
+  <g inkscape:label="Window wall" inkscape:groupmode="layer" id="wall-window" transform="translate(240)">
+    <rect width="16" height="16" fill="#ead5a2"/>
+    <rect width="16" height="2" fill="#b29369"/>
+    <rect x="3" y="3" width="10" height="9" fill="#654b37"/>
+    <rect x="4" y="4" width="8" height="7" fill="#5e8b96"/>
+    <path d="M5 5H7V7H5Z" fill="#c4e3d9"/>
+    <path d="M8 4V11M4 8H12" stroke="#654b37" stroke-width="1" fill="none"/>
+    <rect x="2" y="11" width="12" height="2" fill="#9c7050"/>
+    <rect y="13" width="16" height="3" fill="#817e79"/>
+    <path d="M0 13H16M8 13V16" stroke="#555655" stroke-width="1" fill="none"/>
+  </g>
+  <g inkscape:label="Closed door wall" inkscape:groupmode="layer" id="wall-door" transform="translate(256)">
+    <rect width="16" height="16" fill="#ead5a2"/>
+    <rect width="16" height="2" fill="#b29369"/>
+    <rect x="2" y="2" width="12" height="14" fill="#654b37"/>
+    <rect x="4" y="4" width="8" height="12" fill="#996540"/>
+    <path d="M6 4V15M9 4V15M4 6H12M4 13H12" stroke="#714932" stroke-width="1" fill="none"/>
+    <rect x="10" y="9" width="1" height="2" fill="#edcf74"/>
+    <path d="M0 14H2V16H0ZM14 14H16V16H14Z" fill="#817e79"/>
+  </g>
+  <g inkscape:label="Doorstep" inkscape:groupmode="layer" id="doorstep" transform="translate(272)">
+    <rect width="16" height="16" fill="#c29a5b"/>
+    <rect x="1" width="14" height="9" fill="#817e79"/>
+    <path d="M1 0H15M1 4H15M1 8H15" stroke="#c0b6a0" stroke-width="1" fill="none"/>
+    <path d="M1 3H15M1 7H15M1 9H15" stroke="#555655" stroke-width="1" fill="none"/>
+    <path d="M0 12H16" stroke="#8a6a3a" stroke-width="0.5" fill="none"/>
+  </g>
+  <g inkscape:label="Wood floor" inkscape:groupmode="layer" id="floor-wood" transform="translate(288)">
+    <rect width="16" height="16" fill="#b88a59"/>
+    <path d="M0 0H16M0 4H16M0 8H16M0 12H16M5 0V4M11 4V8M4 8V12M12 12V16" stroke="#896240" stroke-width="0.5" fill="none"/>
+    <path d="M1 2H4M8 6H13M5 10H10M2 14H6" stroke="#cba574" stroke-width="0.5" fill="none"/>
+  </g>
+  <g inkscape:label="Lobby carpet" inkscape:groupmode="layer" id="floor-carpet" transform="translate(304)">
+    <rect width="16" height="16" fill="#a44c68"/>
+    <path d="M0 0H16V16H0Z" stroke="#70334f" stroke-width="1" fill="none"/>
+    <path d="M8 5L11 8L8 11L5 8Z" fill="#c87886"/>
+  </g>
+  <g inkscape:label="Interior wall straight (east west)" inkscape:groupmode="layer" id="interior-wall" transform="translate(320)">
+    <rect width="16" height="16" fill="#b88a59"/>
+    <rect y="4" width="16" height="8" fill="#ead5a2"/>
+    <path d="M0 4H16M0 12H16" stroke="#654b37" stroke-width="1" fill="none"/>
+  </g>
+  <g inkscape:label="Open interior doorway" inkscape:groupmode="layer" id="interior-door" transform="translate(336)">
+    <rect width="16" height="16" fill="#b88a59"/>
+    <path d="M0 0H3V16H0ZM13 0H16V16H13Z" fill="#654b37"/>
+    <path d="M3 4H13M3 8H13M3 12H13" stroke="#896240" stroke-width="0.5" fill="none"/>
+  </g>
+  <g inkscape:label="Bed pillow" inkscape:groupmode="layer" id="bed-head" transform="translate(352)">
+    <rect width="16" height="16" fill="#b88a59"/>
+    <rect x="1" y="1" width="14" height="15" fill="#654b37"/>
+    <rect x="2" y="3" width="12" height="13" fill="#d4c7a3"/>
+    <rect x="3" y="4" width="10" height="5" rx="1" fill="#f4e7c8"/>
+    <path d="M2 11H14" stroke="#b7a98b" stroke-width="1" fill="none"/>
+  </g>
+  <g inkscape:label="Bed mattress and footboard (blanket is a sprite)" inkscape:groupmode="layer" id="bed-foot" transform="translate(368)">
+    <rect width="16" height="16" fill="#b88a59"/>
+    <rect x="1" width="14" height="14" fill="#654b37"/>
+    <rect x="2" width="12" height="11" fill="#d4c7a3"/>
+    <path d="M4 0V10M12 0V10M2 8H14" stroke="#b7a98b" stroke-width="1" fill="none"/>
+    <rect x="1" y="12" width="14" height="2" fill="#9c7050"/>
+  </g>
+  <g inkscape:label="Reception counter" inkscape:groupmode="layer" id="reception-counter" transform="translate(384)">
+    <rect width="16" height="16" fill="#b88a59"/>
+    <rect y="2" width="16" height="13" fill="#654b37"/>
+    <rect y="2" width="16" height="6" fill="#c29a5b"/>
+    <path d="M0 3H16M0 9H16M4 10V14M12 10V14" stroke="#896240" stroke-width="1" fill="none"/>
+    <rect x="4" y="3" width="5" height="3" fill="#f4e7c8"/>
+    <circle cx="12" cy="5" r="1" fill="#edcf74"/>
+  </g>
+  <g inkscape:label="Office desk" inkscape:groupmode="layer" id="office-desk" transform="translate(400)">
+    <rect width="16" height="16" fill="#b88a59"/>
+    <rect x="1" y="2" width="14" height="12" fill="#654b37"/>
+    <rect x="2" y="2" width="12" height="9" fill="#9c7050"/>
+    <rect x="3" y="3" width="6" height="5" fill="#f4e7c8"/>
+    <path d="M4 4H8M4 6H8" stroke="#817e79" stroke-width="0.5" fill="none"/>
+    <rect x="11" y="4" width="2" height="3" fill="#477ca8"/>
+  </g>
+  <g inkscape:label="Dining table" inkscape:groupmode="layer" id="dining-table" transform="translate(416)">
+    <rect width="16" height="16" fill="#b88a59"/>
+    <rect x="1" y="2" width="14" height="13" fill="#654b37"/>
+    <rect x="1" y="2" width="14" height="10" rx="2" fill="#c29a5b"/>
+    <circle cx="5" cy="7" r="2" fill="#f4e7c8"/>
+    <circle cx="11" cy="7" r="2" fill="#f4e7c8"/>
+    <circle cx="8" cy="4" r="1" fill="#a44c68"/>
+  </g>
+  <g inkscape:label="Walkable dining stool" inkscape:groupmode="layer" id="dining-stool" transform="translate(432)">
+    <rect width="16" height="16" fill="#b88a59"/>
+    <rect x="4" y="9" width="2" height="5" fill="#654b37"/>
+    <rect x="10" y="9" width="2" height="5" fill="#654b37"/>
+    <rect x="3" y="6" width="10" height="5" rx="2" fill="#654b37"/>
+    <rect x="3" y="5" width="10" height="4" rx="2" fill="#c29a5b"/>
+    <path d="M5 6H11" stroke="#dfb77b" stroke-width="1" fill="none"/>
+  </g>
+  <g inkscape:label="Bookshelf" inkscape:groupmode="layer" id="bookshelf" transform="translate(448)">
+    <rect width="16" height="16" fill="#654b37"/>
+    <rect x="1" y="1" width="14" height="13" fill="#896240"/>
+    <path d="M1 7H15M1 14H15" stroke="#c29a5b" stroke-width="1" fill="none"/>
+    <path d="M3 2V6M8 8V13" stroke="#477ca8" stroke-width="2" fill="none"/>
+    <path d="M6 2V6M11 8V13" stroke="#a44c68" stroke-width="2" fill="none"/>
+    <path d="M10 2V6M4 8V13" stroke="#edcf74" stroke-width="2" fill="none"/>
+  </g>
+  <g inkscape:label="Exterior exit threshold" inkscape:groupmode="layer" id="inn-exit" transform="translate(464)">
+    <rect width="16" height="16" fill="#654b37"/>
+    <rect x="3" width="10" height="16" fill="#b88a59"/>
+    <path d="M3 4H13M3 8H13M3 12H13" stroke="#896240" stroke-width="0.5" fill="none"/>
+    <path d="M6 6H10V9H12L8 13L4 9H6Z" fill="#edcf74"/>
+  </g>
+  <!-- Symmetric outlines permit lossless sharing of equivalent orientations.
+       Only inner corners are stroked: connected ends never have dark caps. -->
+  <g inkscape:label="Interior wall three-way (north east west)" inkscape:groupmode="layer" id="wall-three-way" transform="translate(480)">
+    <rect width="16" height="16" fill="#b88a59"/>
+    <path d="M4 0H12V4H16V12H0V4H4Z" fill="#ead5a2"/>
+    <path d="M4 0V4H0M12 0V4H16M0 12H16" stroke="#654b37" stroke-width="1" fill="none"/>
+  </g>
+  <g inkscape:label="Interior wall four-way" inkscape:groupmode="layer" id="wall-four-way" transform="translate(496)">
+    <rect width="16" height="16" fill="#b88a59"/>
+    <path d="M4 0H12V4H16V12H12V16H4V12H0V4H4Z" fill="#ead5a2"/>
+    <path d="M4 0V4H0M12 0V4H16M0 12H4V16M16 12H12V16" stroke="#654b37" stroke-width="1" fill="none"/>
+  </g>
+  <g inkscape:label="Interior wall corner (north east)" inkscape:groupmode="layer" id="wall-corner" transform="translate(512)">
+    <rect width="16" height="16" fill="#b88a59"/>
+    <path d="M4 0H12V4H16V12H4Z" fill="#ead5a2"/>
+    <path d="M4 0V12H16M12 0V4H16" stroke="#654b37" stroke-width="1" fill="none"/>
+  </g>
+</svg>
