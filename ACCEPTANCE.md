@@ -212,6 +212,16 @@ must work without the previous cache. This is not a Preview persistence test.
 - [ ] Check notices during movement, pause, journal, resize and mute. Report
   readability, timing, overlap and any visual glitches. Verify Preview separately.
 
+## Rowan outdoors (#17 / #18) — Trey Tomes, unverified
+
+- [ ] Record build and viewport. During delivery, find Rowan by the cyan ?
+  before the name prompt. Check moving and still poses, head clearance,
+  camera edges, crossing actors, resize and pause/menu/dialog recovery.
+- [ ] Reenter before delivery. Talk to Rowan: the ? disappears, stays gone
+  on repeats, and Orin has the turn-in !. No markers after both quests.
+- [ ] On a separate run reset outdoors with the ? visible; check no flash
+  or leftover marker. Compare standalone and text fallback separately.
+
 ## Record only what was observed
 
 App/build:

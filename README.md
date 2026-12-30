@@ -166,7 +166,8 @@ and its shadow likewise avoid redundant position writes, including while paused.
 
 All twelve directional/standing/walking images per villager are loaded or rendered during
 the cancellable loading stages. Outdoors owns **56 bitmap images**, or **57** while
-the keepsake is exposed. Indoors owns **64** with text indicators or **66** with two animated icons,
+the keepsake is exposed or during a graphical visit that starts with a delivery
+for Rowan. Those two uses never overlap. Indoors owns **64** with text indicators or **66** with two animated icons,
 including eight inn-only furnishing images. Movement/camera/turning never rasterizes SVG or allocates images. Raising
 the population beyond four requires sharing banks or another resource strategy.
 
@@ -298,11 +299,14 @@ another display. Ordinary launches, including Preview, keep text indicators.
 A gold **!** above Pip means he has a quest to offer or you can return the
 keepsake. A cyan **?** above Mara means she has a useful clue you haven't heard
 this run. Speaking to her early removes the question mark without starting the
-quest. Neither symbol changes who you can reach with Space.
+quest. After Pip’s quest, Orin has a gold **!** to offer the next errand and
+again when it is ready to turn in. While carrying his message, look for a
+cyan **?** moving with Rowan along the village trails. It disappears as soon
+as you deliver the message. Neither symbol changes who you can reach with Space.
 
 Indicators follow the camera. They disappear when clipped, when they would
 cover a character or the HUD, and during loading, pause, menus and dialogs.
-They use the existing text overlay, not extra bitmap slots.
+In text mode they use the existing overlay without extra bitmap slots.
 
 ## Inventory and Quest Journal (#14)
 

@@ -81,7 +81,7 @@
 ;; The complete motion envelope is stable across an animation cycle.
 (define (%jrpg-icon-center role x y w h obstacles)
   (let ((cx (+ (exact (round x)) (if (eq? role 'child) 1 0)))
-        (cy (- (exact (round y)) (if (eq? role 'child) 43 58))))
+        (cy (- (exact (round y)) (case role ((child) 43) ((villager-1) 68) (else 58)))))
     (and (<= 32 x (- w 32)) (<= 48 y (- h 48))
          (<= 12 cx (- w 12)) (<= 42 cy (- (* 12 (quotient h 12)) 30))
          (not (any (lambda (point)
@@ -147,6 +147,11 @@
 (define (%jrpg-story-glyph pip heard? role state)
   (if (and (eq? role 'manager) (memq state '(available returning))) "!"
       (%jrpg-glyph pip heard? role)))
+(define (%jrpg-scene-glyph scene pip heard? role state)
+  (cond
+    ((eq? scene 'inn) (%jrpg-story-glyph pip heard? role state))
+    ((and (eq? scene 'mosswater) (eq? role 'villager-1) (eq? state 'delivering)) "?")
+    (else #f)))
 (define (%jrpg-objective state)
   (case state
     ((delivering) "Thank Rowan on the village trails.")

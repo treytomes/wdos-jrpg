@@ -33,15 +33,21 @@ export async function errandJourney({move, key, until, text, settle, mark, cross
   await talk('Look for Rowan');await journal('Thank Rowan on the village trails.');
   const meetingX = !standalone ? 10 : seed===2026 ? 9 : 7;
   async function meet(name) {
-    await down(15,16,14);await left(13,meetingX,16);
+    await down(15,16,14);await left(13,12,16);
+    if(!standalone){
+      await until(()=>has('?') && !has('Space: touch Rowan'),'outdoor clue before reach',8000);
+      key('p');await wait('Paused');await settle();await mark(false);
+      key('p');await until(()=>!has('Paused') && has('?'),'outdoor clue restored',8000);
+    }
+    await left(11,meetingX,16);
     if(standalone && seed===2026)await move('Down',9,17);
     await until(()=>has('Space: touch '+name),'select '+name+' on the moving patrol',45000);
   }
   const find = ()=>until(()=>has('Space: touch Rowan'),'select the moving walker',45000);
-  await down(12,14,5);await right(6,10,14);await cross(false);
+  await down(12,14,5);await right(6,10,14);await cross(false,true);
   await meet('Rowan');
   await find();await talk('Pip thinks I walked him');
-  await wait('Journal updated: Return to Orin');await find();await talk('Tell Orin we helped each other.');
+  await wait('Journal updated: Return to Orin');await mark(false);await find();await talk('Tell Orin we helped each other.');
   await journal('Tell Orin at the inn how Pip helped.');
   if(standalone && seed===2026)await move('Up',9,16);
   await right(meetingX+1,14,16);

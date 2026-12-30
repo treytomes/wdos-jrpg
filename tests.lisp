@@ -614,6 +614,24 @@
   (check-false (%jrpg-glyph (%jrpg-quest-apply 'searching 'pickup) #f 'guest))
   (check-false (%jrpg-glyph (%jrpg-quest-talk 'carrying 'inn 'child) #f 'child)))
 
+(define-test jrpg-outdoor-indicator
+  (for-each (lambda (state)
+    (for-each (lambda (role)
+      (check (%jrpg-scene-glyph 'mosswater 'completed #t role state)
+        (if (and (eq? role 'villager-1) (eq? state 'delivering)) "?" #f))
+      (check (%jrpg-scene-glyph 'inn 'completed #t role state)
+        (%jrpg-story-glyph 'completed #t role state)))
+      '(child guest manager villager-1 villager-2)))
+    '(locked available delivering returning finished))
+  (check (%jrpg-icon-center 'villager-1 200 200 640 480 '()) '(200 132))
+  (check (%jrpg-icon-center 'villager-1 194.2 110 640 480 '()) '(194 42))
+  (check-false (%jrpg-icon-center 'villager-1 200 109 640 480 '()))
+  (check-false (%jrpg-icon-center 'villager-1 200 200 640 480 '((200 132))))
+  (check-false (%jrpg-icon-center 'villager-1 31 200 640 480 '()))
+  ;; #18 R5: floor((y - 50) / 12) - 1; next row begins at y=206.
+  (check (%jrpg-glyph-cell 200 200 640 480 80 40 '()) '(25 11))
+  (check (%jrpg-glyph-cell 200 206 640 480 80 40 '()) '(25 12)))
+
 (define-test jrpg-icon-geometry
   (check (%jrpg-icon-center 'guest 160 132 640 480 '()) '(160 74))
   (check (%jrpg-icon-center 'child 288 132 640 480 '()) '(289 89))

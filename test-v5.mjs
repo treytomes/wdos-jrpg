@@ -82,14 +82,24 @@ export async function scenario(mode, seed = 2026) {
   assert.ok(seed===2026 || seed===2027);
   // Fault fixtures use the same real entry and report the restored limit
   // only after game-owned graphics have unwound, before host shutdown.
+  const outdoor = mode.startsWith('rowan-');
   const errand = mode==='errand';
   const real = mode==='journey'||errand;
-  const pre = mode==='reserve' ? "(require 'console-ui) (set-display-mode! 4 'sprite) (set-display-mode! 4 'off)" : '';
+  const pre = (mode==='reserve'||mode==='rowan-text') ? "(require 'console-ui) (set-display-mode! 4 'sprite) (set-display-mode! 4 'off)" : '';
   const instrumented = `${pre}
     (define result (guard (e (else 'refused)) ${entry} 'returned))
     (write (list result (bitmap-limit))) (newline)`;
   // Separate #17 scenario fixes only the seed, never the route, timing or quest state.
-  const files=errand ? source.map(f=>{
+  // Fault probes only: start at the outdoor delivery visit. The real journey
+  // above and the standard entry never use this synthetic quest state.
+  const files=outdoor ? source.map(f=>{
+    if(f.path===manifest.entry)return data(f.path,instrumented);
+    if(f.path!=='jrpg.lisp')return f;
+    const raw=readFileSync(f.path,'utf8'), initial="(vector 'not-started #f 'locked)";
+    assert.equal(raw.split(initial).length,2);
+    return data(f.path,raw.replace(initial,"(vector 'completed #t 'delivering)")
+      .replace('(or (jrpg-villager-seed) (get-internal-real-time))','2026'));
+  }) : errand ? source.map(f=>{
     if(f.path!=='jrpg.lisp')return f;
     const raw=readFileSync(f.path,'utf8'), expr='(or (jrpg-villager-seed) (get-internal-real-time))';
     assert.equal(raw.split(expr).length,2);return data(f.path,raw.replace(expr,String(seed)));
@@ -112,6 +122,7 @@ export async function scenario(mode, seed = 2026) {
       saves++; paths.add(path);
       if(mode==='cancel'){writeRefusals++;throw Error('optional PNG save refused')}
     }
+    if (op===207 && phase==='delivery' && path.includes('v1-clue-')) clueReads++;
     if (watching && op===207 && path.includes('v1-villager-')) actorStages.push({path,polls});
     return begin(op,target,path,...args);
   };
@@ -123,6 +134,7 @@ export async function scenario(mode, seed = 2026) {
   const room=bank.room.bind(bank),commit=bank.commit.bind(bank),release=bank.release.bind(bank);
   bank.room=(w,height,limit)=>{
     if(next){balances.push([bank.entries.size,bank.retained.size,bank.reservedEntries]);phase=next;next=null}
+    if(mode==='rowan-allocation' && w===24 && height===30){injected++;throw Error('outdoor clue refused')}
     if(mode==='allocation' && w===24 && height===30 && attached===1){injected++;throw Error('second icon refused')}
     return room(w,height,limit);
   };
@@ -139,7 +151,7 @@ export async function scenario(mode, seed = 2026) {
   };
   bank.release=id=>{
     if(mode==='wrong' && bank.entries.get(id)?.width===1){injected++;throw Error('wrong-size cleanup refused')}
-    if(mode==='release' && icon(bank.entries.get(id)) && (refused===null||refused===id)){
+    if((mode==='release'||mode==='rowan-release') && icon(bank.entries.get(id)) && (refused===null||refused===id)){
       refused=id;injected++;throw Error('persistent icon release refusal');
     }
     return release(id);
@@ -150,6 +162,8 @@ export async function scenario(mode, seed = 2026) {
       const s=g.sprites.entries.get(new DataView(buf.buffer,buf.byteOffset,buf.byteLength).getUint32(0,true))?.sprite;
       if(icon(s?.image)){
         if(s.visible)origin++;
+        if(mode==='rowan-attachment'){injected++;throw Error('outdoor attachment refused')}
+        if(mode==='rowan-cancel'){injected++;key('Escape')}
         if(mode==='attachment' && attached===1){injected++;throw Error('second attachment refused')}
         attached++;
         if(mode==='last' && attached===2){injected++;key('Escape')}
@@ -159,12 +173,22 @@ export async function scenario(mode, seed = 2026) {
     return prepare(target,op,buf,display);
   };
   const call=h.syscall.bind(h);
-  let motion=null;
+  let motion=null, rowanImage=null;
+  const track = new Set();let distant=0;
+  let clueReads=0;
   function audit(){
     if(motion) motion.push(icons().map(s=>[s.x,s.y,s.visible]));
     p.text.render({fillRect(){ink++},drawImage(){ink++}},p.page);
     if(p.text.cursorVisible)ink++;
     if(text().includes('Loading JRPG scene')){if(watching)paints.push(actorStages.length);loading++;if(icons().some(s=>s.visible))leaks++}
+    if(phase==='delivery' && icons()[0]?.visible){
+      const npc=layer(2).sprites[3], mark=icons()[0];
+      assert.ok(npc.visible && Math.abs(mark.x-npc.x)<=0.501 && Math.abs(mark.y-npc.y+68)<=3.501,
+        `moving clue anchor ${mark.x},${mark.y} vs ${npc.x},${npc.y}`);
+      track.add(`${npc.x}:${npc.y}`);
+      const player=layer(2).sprites[1];
+      if(Math.abs(player.x-npc.x)+Math.abs(player.y-npc.y)>100)distant++;
+    }
     frames++;
   }
   h.syscall=(n,...args)=>{
@@ -204,7 +228,42 @@ export async function scenario(mode, seed = 2026) {
   function enter(){next='inn';key('ArrowUp')}
   const arrived=()=>text().includes('Inn | Pos: 10,14') && icons().length===2;
   try {
-    if(mode==='reserve'){
+    if(mode==='rowan-text'){
+      const clue=()=>{
+        const plane=layer(0);if(!(plane instanceof TextDisplay))return false;
+        const lines=text().split('\n');
+        return lines.some((row,y)=>{
+          const x=row.indexOf('?');if(x<0)return false;
+          const {fg,bg}=plane.getCellColor(x,y);
+          return fg?.r===0 && fg.g===255 && fg.b===255 && fg.a===255 &&
+            bg?.r===20 && bg.g===28 && bg.b===40 && bg.a===255;
+        });
+      };
+      await until(()=>text().includes('Pos: 9,15') && clue(),'cyan outdoor text',190000);
+      assert.deepEqual([0,1,2,3,4].map(i=>layer(i).mode),[2,5,4,2,0]);
+      assert.ok(!text().includes('Space: touch Rowan'));assert.equal(slots(),56);
+      key('p');await settle();assert.ok(!clue());key('p');await until(clue,'text restored',35000);
+      key('F2');await until(()=>!clue()&&!text().includes('Thank Rowan'),'text reset');
+      await settle();assert.ok(!clue());assert.equal(slots(),56);key('Escape');
+    }else if(outdoor){
+      if(mode==='rowan-reset'||mode==='rowan-release'){
+        const visible=()=>icons().length===1 && icons()[0].visible;
+        await until(()=>text().includes('Pos: 9,15') && visible(),'visible outdoor clue',190000);
+        assert.equal(slots(),57);assert.equal(attached,1);
+        assert.equal(bytes.outdoor,9718592);
+        for(const [open,close] of [['p','p'],['q','Escape'],['F10','Escape']]){
+          key(open);await settle();assert.ok(!visible(),open);
+          key(close);await until(visible,'clue restored after '+open,35000);
+        }
+        assert.ok(visible());key('F2');
+        if(mode==='rowan-reset'){
+          await until(()=>icons().length===0 && slots()===56 && text().includes('Pos: 9,15'),'same-scene reset');
+          await settle();assert.equal(icons().length,0);assert.equal(slots(),56);
+          key('q');await until(()=>text().includes('No quests yet.'),'locked after visible F2');
+          key('Escape');await until(()=>!text().includes('Quest Journal'),'dismiss');key('Escape');
+        }
+      }
+    }else if(mode==='reserve'){
       await until(()=>text().includes('Preparing demo'),'reserved startup');
       assert.equal(layer(4).mode,0); assert.ok(p.manager._slots[4].reserve.has(5));
       await until(()=>text().includes('Pos: 9,15'),'text fallback',190000);
@@ -225,10 +284,20 @@ export async function scenario(mode, seed = 2026) {
       if(real||mode==='release'){
         await until(arrived,'inn');await settle();assert.equal(slots(),66);assert.equal(layer(2).sortByY,true);
         if(errand){
-          async function cross(inn){
+          const clueHash=hash(icons()[1].image.data);
+          async function cross(inn,delivery=false){
             if(inn){enter();await until(arrived,'enter inn');}
-            else {next='outdoor';key('ArrowDown');await until(()=>text().includes('Pos: 14,14 ')&&!icons().length,'leave inn');}
-            await settle();assert.equal(slots(),inn?66:56);
+            else {
+              if(delivery){peaks.delivery=0;bytes.delivery=0;}
+              next=delivery?'delivery':'outdoor';key('ArrowDown');
+              await until(()=>text().includes('Pos: 14,14 ') && icons().length===(delivery?1:0),'leave inn');
+            }
+            await settle();assert.equal(slots(),inn?66:delivery?57:56);
+            if(delivery){
+              rowanImage=icons()[0].image;
+              assert.equal(hash(rowanImage.data),clueHash);assert.equal(clueReads,1);
+              assert.equal(bytes.delivery,9718592);
+            }
           }
           async function pip(line){
             for(let y=13;y>=7;y--)await move('Up',10,y);
@@ -253,10 +322,17 @@ export async function scenario(mode, seed = 2026) {
           if(await move('Up',14,15)!=='side-door')await move('Up',14,14);
           await cross(true);await pip('You found it!');
           await errandJourney({standalone:true,seed,move,key,until,settle,text,cross,mark:async visible=>{
+            if(phase==='delivery'){
+              assert.equal(icons().length,1);assert.equal(icons()[0].image,rowanImage);
+              assert.equal(slots(),57);
+            }
             const active=icons().filter(s=>s.visible);assert.equal(active.length,visible?1:0,text());
             if(visible){assert.equal(active[0].x,352);assert.ok(Math.abs(active[0].y-138)<=3);}
           }});
-          assert.deepEqual(peaks,{outdoor:56,inn:66,searching:57});assert.equal(paths.size,107);
+          assert.deepEqual(peaks,{outdoor:56,inn:66,searching:57,delivery:57});assert.equal(paths.size,107);
+          assert.equal(saves,107);assert.equal(pngBytes,2669448);
+          console.log('Rowan frames before reach',distant,'distinct projected positions',track.size);
+          assert.ok(distant>0 && track.size>1);
           next='outdoor';key('F2');await until(()=>text().includes('Pos: 9,15 '),'reset after errand');
           key('q');await until(()=>text().includes('No quests yet.'),'reset both quests');
           key('Escape');await until(()=>!text().includes('Quest Journal'),'close reset panel');
@@ -327,20 +403,21 @@ export async function scenario(mode, seed = 2026) {
         key('Escape');
       }
     }
-    await until(()=>machine.status==='halted','exit');
+    await until(()=>machine.status==='halted','exit',outdoor?190000:120000);
     assert.deepEqual(p.faults,[]);assert.equal(machine.exitCode,0,p.rows());
     assert.ok(frames>0&&loading>0);assert.equal(ink,0);assert.equal(origin+leaks,0);
     for(const balance of balances)assert.deepEqual(balance,[8,0,0]);
     if(!real){
-      const fault=['allocation','attachment','release','wrong'].includes(mode);
+      const fault=['rowan-allocation','rowan-attachment','rowan-release','allocation','attachment','release','wrong'].includes(mode);
       assert.ok(p.rows().includes(`(${fault?'refused':'returned'} 64)`),p.rows());
-      if(mode!=='reserve')assert.ok(injected>0);
+      if(!['reserve','rowan-reset','rowan-text'].includes(mode))assert.ok(injected>0);
+      if(outdoor){assert.equal(peaks.inn,0);assert.equal(attached,['rowan-allocation','rowan-attachment','rowan-text'].includes(mode)?0:1);}
       if(['allocation','attachment','cancel'].includes(mode))assert.equal(attached,1);
     }
     if(mode==='backlog'){assert.ok(polls-queuePoll>64);assert.equal(afterCancel,0)}
     if(mode==='cancel'){assert.equal(writeRefusals,1);assert.equal(saves,1)}
     if(mode==='last')assert.equal(attached,2);
-    const stranded=mode==='release'?2880:mode==='wrong'?4:0;
+    const stranded=(mode==='release'||mode==='rowan-release')?2880:mode==='wrong'?4:0;
     assert.deepEqual(beforeExit,[0,0,0,stranded?1:0,stranded,0,0,0]);
     assert.equal(bank.bytes,0);console.log(mode,JSON.stringify({peaks,bytes,frames,loading,leaks,ink,attached,injected,beforeExit}));
   } finally {p.application.dispose()}
