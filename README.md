@@ -5,6 +5,9 @@ for the roadmap, work contracts, priorities and delivery status. New clones
 enable the issue-reference hook once with
 `sh .opencode/skills/sdd/scripts/install_hook.sh` (preserve existing hooks).
 
+See the [dialogue architecture wiki](https://github.com/treytomes/wdos-jrpg/wiki/Dialogue-Architecture)
+for the ELIZA research and the boundary between conversation and game state.
+
 An independent copy of the current **working wdos JRPG demo**, ready to become
 a larger project. The original `wdos/docs/examples/jrpg-scene.lisp` is unchanged;
 this folder is not automatically synchronized with it.
