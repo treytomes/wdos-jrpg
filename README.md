@@ -1,9 +1,8 @@
 # JRPG prototype
 
-Development follows [SDD](AGENTS.md). Contracts and delivery status live in
-[GitHub issues](https://github.com/treytomes/wdos-jrpg/issues); `TODO.md` is an
-issue-link index, not a second status tracker. New clones enable the
-issue-reference hook once with
+Development follows [SDD](AGENTS.md). Use [GitHub Issues](https://github.com/treytomes/wdos-jrpg/issues)
+for the roadmap, work contracts, priorities and delivery status. New clones
+enable the issue-reference hook once with
 `sh .opencode/skills/sdd/scripts/install_hook.sh` (preserve existing hooks).
 
 An independent copy of the current **working wdos JRPG demo**, ready to become
