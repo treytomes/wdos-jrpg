@@ -1,0 +1,15 @@
+import {packageApplication} from '../../wdos/tools/package-app.mjs';
+import {decodeAppBundle} from '../../wdos/src/app/bundle.js';
+import {execFileSync} from 'node:child_process';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {resolve,join} from 'node:path';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+const target=resolve(process.argv[2]), site=join(target,'site');
+const result=await packageApplication({source:process.cwd(),manifest:'v5.app.json',out:site});
+const version=execFileSync(process.execPath,['tools/standalone-adapter.mjs',site],{encoding:'utf8'}).trim();
+const bundle=await decodeAppBundle(JSON.parse(readFileSync(join(site,'application.json'))));
+assert.equal(bundle.entry,'play-v5.lisp');assert.deepEqual(bundle.args,['--mosswater-v5']);assert.equal(bundle.files.length,35);
+for(const [path,bytes] of bundle.files)assert.ok(readFileSync(path).equals(bytes),path);
+const shipping=Object.fromEntries(result.shipping.map(({path})=>['site/'+path,createHash('sha256').update(readFileSync(join(site,path))).digest('hex')]));
+writeFileSync(join(target,'../shipping.json'),JSON.stringify(shipping,null,2));console.log(version);

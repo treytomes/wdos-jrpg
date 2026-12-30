@@ -1,0 +1,1 @@
+(wdos-sfx (format . 1) (synth-version . 1) (waveform-version . 1) (parameters (waveform . triangle) (amplitude . 0.58) (attack . 0.008) (release . 0.12) (frequency . 523) (slide . 690) (vibrato-depth . 16) (vibrato-rate . 6) (duty . 0.5) (noise . 0) (low-pass . 1) (high-pass . 0)) (rate . 8000) (duration . 0.4) (seed . 304) (gain . 0.06) (sustain . 0.05))

@@ -98,7 +98,7 @@ In VS Code, open `jrpg.lisp` and use **wdos: Run in wdos Preview**;
 - [ ] With the grid off, walking horizontally/vertically leaves no lines between
   ground tiles at 1x/2x/3x app zoom; actors stay aligned with the terrain.
 - [ ] Run twice with the same `jrpg-villager-seed`: the second load is faster,
-  all art/patrols match, and cache stats show 64 hits with no generated images.
+  all art/patrols match, and the outdoor start shows 56 cache hits with no generated images.
 - [ ] Missing/damaged cache PNGs regenerate; read-only cache storage does not
   prevent play. New seeds/artwork use different entries.
 - [ ] Escape during villager-frame loading releases partial images/sprites and
@@ -107,8 +107,8 @@ In VS Code, open `jrpg.lisp` and use **wdos: Run in wdos Preview**;
   viewports to zero. Resize leaves the menu and status bar clean.
 - [ ] View Pause/Grid and P/G work. Menus/dialogs/pause stop animation and
   movement; water changes without a brown seam when running.
-- [ ] F2 and File → Restart reset player/camera/animation/pause immediately
-  without the loading log; grid and sound preferences remain unchanged.
+- [ ] F2 and File → Restart reset player/camera/animation/pause and the quest;
+  indoor restart may show scene-loading stages. Grid/sound preferences remain unchanged.
 - [ ] If sound is enabled, steps/bumps/sign/UI actions are quiet and distinct.
   View Sound effects/M mutes. Recovery and Exit stop the demo's sound, and
   skipped sounds do not replay later.
@@ -116,13 +116,103 @@ In VS Code, open `jrpg.lisp` and use **wdos: Run in wdos Preview**;
   keyboard and mouse. Host+C interruption followed by Continue/Abort behaves
   correctly; Abort releases the scene and restores the prompt.
 
+## Keepsake quest — GitHub #5 AC-6
+
+Checker: **Trey Tomes**. Status: **UNVERIFIED; separate physical-QA approval required**.
+Do not mark these boxes from synthetic keyboard/canvas results. For the first
+playthrough, follow the final dialogue without debug coordinates/location help.
+
+- [ ] Record build/runtime revision, viewport/zoom, OS/engine and input below.
+  Start fresh, meet Pip/Mara and follow their clues to discover the small marker.
+- [ ] Record first-play duration and whether discovery/return feels like a complete
+  5–10 minute adventure. A short route is not pacing evidence. A failure needs work
+  or an owner-reviewed contract amendment, not a quietly waived criterion.
+- [ ] The wooden body/outline/static pale glint is noticeable nearby, not a waypoint.
+  It remains inside one cell, with no pulse, beam, arrow, new sound or blocker.
+- [ ] Approach from every walkable cardinal side and on-cell; the exact pickup
+  footer agrees with Space. Diagonal/distance-two, moving, paused and modal/menu
+  input refuse. A reachable sign/NPC takes priority; actors still block movement.
+- [ ] Grid on/off and supported zoom/resize preserve grass/tree/water edges and
+  marker placement. Check player/actor overlap, depth ordering and recovery.
+- [ ] Pick up once: marker disappears immediately and one text inventory item remains.
+  Leave/reenter both scenes; no marker reappears while carrying. Return to Pip:
+  thank-you consumes inventory once, and repeated speech remembers completion.
+- [ ] Pause/dialog/recovery remain usable; F2 clears all quest progress at outdoor
+  spawn while preserving grid/sound. Repeat scene transitions and inspect the
+  original walls/blankets/pendulum/lanterns and their ordering/pauses.
+- [ ] Escape/Abort during preparation releases owned resources; a fresh run works.
+
+First-play duration:
+Discovery/legibility observations:
+Pacing verdict / required changes:
+Physical-QA approval / date:
+
+## Inventory and Quest Journal — #14 AC-4
+
+Checker: Trey Tomes. **UNVERIFIED** until physically observed in WDOS Preview.
+Record build, viewport, zoom, keyboard and any clipping or focus issues.
+
+- [ ] At 80 columns open I and Q while stationary. Check empty text, title,
+  readability and Escape returning to the original screen without exiting.
+- [ ] Speak to Mara before Pip. Confirm Q stays empty until Pip asks, then
+  displays the clue once. Resize and refocus with a panel open; confirm world
+  motion stays frozen and held movement or Space does not leak on dismissal.
+- [ ] Check the inventory description and journal objective after pickup,
+  then empty inventory and completion after return. Restart with F2 during
+  gameplay. Meet Pip first and check the hint appears only after talking to Mara.
+
+## Floating quest indicators — #18 AC-3
+
+Checker: Trey Tomes. **UNVERIFIED** until observed in WDOS Preview.
+Record build, viewport, zoom, alignment, contrast and any stale cells.
+
+- [ ] At 80 columns, approach Pip and Mara in the inn. Confirm the gold ! and
+  cyan ? are readable above the intended characters, not over their faces.
+- [ ] Move, shrink and regrow the viewport. Check that indicators stay clear of
+  other actors, the menu, quest line and footer; no edge pinning or trails.
+- [ ] Pause, open menus and dialogs, then close. Reset indoors with F2 while
+  marks are visible. Check loading frames and reentry for flashes or remnants.
+- [ ] Try both conversation orders. Check clue disappearance, turn-in ! and
+  no symbols after completion. Confirm Space still targets the same character.
+
+## Phase B — v5 standalone (Trey Tomes, unverified)
+
+- [ ] Extract a fresh archive. Note OS, browser, zoom and window dimensions.
+- [ ] Compare both icons with v4 at 80 columns and after resizing. Check head
+  clearance, readability, gentle motion, no console ink, trails or edge arrows.
+- [ ] Talk to Mara before Pip; repeat in reverse after F2. Confirm appropriate
+  disappearance, turn-in and completion. Check Inventory, Journal and pause.
+- [ ] Restart indoors while icons are visible. Watch loading and reentry for
+  stray artwork. Confirm active input and clean exit. Check ordinary WDOS
+  Preview separately for the original text fallback, not the v5 sprite path.
+
+## Standalone repeat travel — #19 (Trey Tomes, UNVERIFIED)
+
+Use the same browser, zoom and viewport on the playtest machine. Start a fresh v5 session,
+then a fresh candidate session. Record startup separately from first inn entry.
+Time three round trips from each doorway input to the correct map with control
+restored. Report repeat medians and slowest times separately by direction.
+Try Escape during preparation, resizing and F2. Check for missing or stale art,
+lingering indicators, console ink, input loss and clean restart. A fresh launch
+must work without the previous cache. This is not a Preview persistence test.
+
+## Playtest v6 — Trey Tomes on the playtest machine (UNVERIFIED)
+
+- [ ] Compare first and repeat map crossings against v5 in the same browser.
+- [ ] Check browser activation by keyboard and mouse, mute before enabling,
+  new cues only, F2 preference retention and silent reload. Record audio route.
+- [ ] Check start, new clue, pickup and completion are distinct and comfortable.
+  Try the early clue first; check no spoiler, replay or immediate footstep cutoff.
+- [ ] Check notices during movement, pause, journal, resize and mute. Report
+  readability, timing, overlap and any visual glitches. Verify Preview separately.
+
 ## Record only what was observed
 
-App/build:  
-OS/engine:  
-Input device/layout:  
-Audio route (if tested):  
-Passed items / exceptions:  
+App/build:
+OS/engine:
+Input device/layout:
+Audio route (if tested):
+Passed items / exceptions:
 
 Local pure-model/asset smoke test (from this folder):
 

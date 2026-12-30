@@ -46,7 +46,7 @@ and load the project-local `sdd` skill before relevant work.
 
 - Node.js **24+** and Python **3.9+** are required. The sibling `../wdos` runtime
   must exist. CI pins its public commit
-  `beac7a7e36fc2630e02b393a902cf9e6ff1061ec`; do not silently change that pin.
+  `f439868bef8624e8cf8c3de54224ea4e8be33f80`; do not silently change that pin.
 - The test command discovers recursive `tests/*.test.mjs`, root `test-*.mjs`
   and `tools/test-*.mjs` scripts (excluding the runner itself), checks JavaScript
   syntax, runs suites serially and exits nonzero on failure. New suites must

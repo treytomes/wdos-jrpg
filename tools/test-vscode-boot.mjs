@@ -16,8 +16,8 @@ try {
   await runtime.boot();
   const bootTime = Math.round(performance.now() - started);
   const result = await runtime.submit(
-    '(list (procedure? jrpg) (guard (e (else #f)) (procedure? jrpg-run!)))');
-  assert.match(result.output, /\(#t #f\)/);
+    '(list (procedure? jrpg) (guard (e (else #f)) (procedure? jrpg-run!)) (bitmap-limit) (hash-table-contains? *env* (quote jrpg-expanded-bitmaps?)))');
+  assert.match(result.output, /\(#t #f 64 #f\)/);
   assert.equal(runtime.machine.host._graphics?.bitmaps.entries.size ?? 0, 0);
   console.log(`VS Code interactive boot: ${bootTime}ms; lazy launcher defined, game/assets not loaded`);
 } finally {
