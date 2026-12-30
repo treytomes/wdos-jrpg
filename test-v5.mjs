@@ -1,3 +1,4 @@
+import {errandJourney} from './tools/errand-journey.mjs';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { decodeAppBundle } from '../wdos/src/app/bundle.js';
@@ -77,15 +78,22 @@ assert.ok(blockedStep(example,14,16,'U',14,15));
 assert.ok(!blockedStep(example,14,16,'U',14,14));
 assert.ok(!blockedStep(example.slice(0,80),14,14,'D',14,15));
 assert.ok(!blockedStep(example.replace('villager-1','wall'),14,16,'U',14,15));
-async function scenario(mode) {
+export async function scenario(mode, seed = 2026) {
+  assert.ok(seed===2026 || seed===2027);
   // Fault fixtures use the same real entry and report the restored limit
   // only after game-owned graphics have unwound, before host shutdown.
-  const real = mode==='journey';
+  const errand = mode==='errand';
+  const real = mode==='journey'||errand;
   const pre = mode==='reserve' ? "(require 'console-ui) (set-display-mode! 4 'sprite) (set-display-mode! 4 'off)" : '';
   const instrumented = `${pre}
     (define result (guard (e (else 'refused)) ${entry} 'returned))
     (write (list result (bitmap-limit))) (newline)`;
-  const files=real ? source : source.map(f=>f.path===manifest.entry?data(f.path,instrumented):f);
+  // Separate #17 scenario fixes only the seed, never the route, timing or quest state.
+  const files=errand ? source.map(f=>{
+    if(f.path!=='jrpg.lisp')return f;
+    const raw=readFileSync(f.path,'utf8'), expr='(or (jrpg-villager-seed) (get-internal-real-time))';
+    assert.equal(raw.split(expr).length,2);return data(f.path,raw.replace(expr,String(seed)));
+  }) : real ? source : source.map(f=>f.path===manifest.entry?data(f.path,instrumented):f);
   const p=host(await decodeAppBundle({...manifest,files}));
   const machine=p.application.machine, h=machine.host, g=h._graphics, bank=g.bitmaps;
   const layer=i=>p.manager.display(i), key=k=>{p.keyboard.key(k);p.keyboard.release(k)};
@@ -216,7 +224,51 @@ async function scenario(mode) {
       }
       if(real||mode==='release'){
         await until(arrived,'inn');await settle();assert.equal(slots(),66);assert.equal(layer(2).sortByY,true);
-        if(real){
+        if(errand){
+          async function cross(inn){
+            if(inn){enter();await until(arrived,'enter inn');}
+            else {next='outdoor';key('ArrowDown');await until(()=>text().includes('Pos: 14,14 ')&&!icons().length,'leave inn');}
+            await settle();assert.equal(slots(),inn?66:56);
+          }
+          async function pip(line){
+            for(let y=13;y>=7;y--)await move('Up',10,y);
+            for(let x=9;x>=3;x--)await move('Left',x,7);
+            for(let y=6;y>=4;y--)await move('Up',3,y);
+            await move('Right',4,4);key(' ');await until(()=>text().includes(line),line,8000);
+            key('Escape');await until(()=>!text().includes(line),'close Pip',8000);
+          }
+          await pip('I lost my wooden keepsake');await move('Left',3,4);
+          for(let y=5;y<=7;y++)await move('Down',3,y);
+          for(let x=4;x<=10;x++)await move('Right',x,7);
+          for(let y=8;y<=14;y++)await move('Down',10,y);
+          peaks.searching=0;bytes.searching=0;next='searching';key('ArrowDown');
+          await until(()=>text().includes('Pos: 14,14 '),'search');await settle();assert.equal(slots(),57);
+          await move('Down',14,15);await move('Down',14,16);
+          for(let x=13;x>=8;x--)await move('Left',x,16);
+          for(let y=17;y<=19;y++)await move('Down',8,y);
+          await until(()=>text().includes('Space: pick up'),'pickup');key(' ');
+          await until(()=>text().includes('Inventory: Wooden keepsake'),'carrying');
+          for(let y=18;y>=16;y--)await move('Up',8,y);
+          for(let x=9;x<=14;x++)await move('Right',x,16);
+          if(await move('Up',14,15)!=='side-door')await move('Up',14,14);
+          await cross(true);await pip('You found it!');
+          await errandJourney({standalone:true,seed,move,key,until,settle,text,cross,mark:async visible=>{
+            const active=icons().filter(s=>s.visible);assert.equal(active.length,visible?1:0,text());
+            if(visible){assert.equal(active[0].x,352);assert.ok(Math.abs(active[0].y-138)<=3);}
+          }});
+          assert.deepEqual(peaks,{outdoor:56,inn:66,searching:57});assert.equal(paths.size,107);
+          next='outdoor';key('F2');await until(()=>text().includes('Pos: 9,15 '),'reset after errand');
+          key('q');await until(()=>text().includes('No quests yet.'),'reset both quests');
+          key('Escape');await until(()=>!text().includes('Quest Journal'),'close reset panel');
+          assert.ok(!text().includes('Rowan') && !text().includes('Long Way Home'));
+          await move('Down',9,16);
+          if(seed===2026)await move('Down',9,17);
+          else {await move('Left',8,16);await move('Left',7,16);}
+          await until(()=>text().includes('Space: touch villager-1'),'ordinary identity restored',45000);
+          key(' ');await until(()=>text().includes('Good day! I walk these trails'),'original dialogue',8000);
+          assert.ok(!text().includes('Rowan'));key('Escape');await until(()=>!text().includes('Good day!'),'dismiss');
+          console.log('seed',seed,'remembered ending and F2 identity passed');
+        }else if(real){
           const digest=createHash('sha256');
           for(const s of icons()){const a=s.image.data;for(let i=0;i<a.length;i+=4)digest.update(`(${a[i]} ${a[i+1]} ${a[i+2]} ${a[i+3]})\n`)}
           assert.equal(digest.digest('hex'),'1926e99b94a5a9c7472f50e2eb77fc04f2ed99b8e5e79b224430aa1d864429f5');
@@ -293,4 +345,4 @@ async function scenario(mode) {
     assert.equal(bank.bytes,0);console.log(mode,JSON.stringify({peaks,bytes,frames,loading,leaks,ink,attached,injected,beforeExit}));
   } finally {p.application.dispose()}
 }
-for(const mode of ['journey','backlog','wrong','last','reserve','allocation','attachment','cancel','release'])await scenario(mode);
+if(import.meta.main)for(const mode of ['journey','backlog','wrong','last','reserve','allocation','attachment','cancel','release'])await scenario(mode);

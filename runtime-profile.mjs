@@ -1,3 +1,4 @@
+import {errandJourney} from './tools/errand-journey.mjs';
 // Both evaluators plus compiled graphics with a synthetic canvas/keyboard; no OS audio.
 import { RecordingAudioBackend } from '../wdos/src/os/audio-backend.js';
 import nativeAssert from 'node:assert/strict';
@@ -77,6 +78,7 @@ files['/home/interaction-fixture.lisp'] = `
 (define %fixture-drive ui-drive!)
 (define %fixture-ui %jrpg-ui)
 (define %fixture-quest #f)
+(define %fixture-rowan #f)
 (define %fixture-return #f)
 (define %fixture-mara #f)
 (define %fixture-replayed #f)
@@ -85,6 +87,7 @@ files['/home/interaction-fixture.lisp'] = `
   (set! %fixture-quest (list-ref args 15))
   (apply %fixture-ui args))
 (define (ui-alert-dialog title message completion)
+  (when (equal? title "Rowan") (set! %fixture-rowan completion))
   (when (equal? message "Try the east bank of the pond southwest of the crossroads.")
     (set! %fixture-mara completion))
   (when (equal? message "You found it! Thank you for bringing it back.")
@@ -98,6 +101,8 @@ files['/home/interaction-fixture.lisp'] = `
                  (eq? jrpg-scene-id 'mosswater))
         (set! %fixture-replayed #t)
         (for-each (lambda (result)
+          (%fixture-rowan app result)
+          (unless (eq? (vector-ref %fixture-quest 2) 'locked) (error "stale errand"))
           (%fixture-return app result)
           (%fixture-mara app result)
           (when (vector-ref %fixture-quest 1) (error "stale clue after reset"))
@@ -988,7 +993,7 @@ try {
   key('Escape');
   await until(() => !textOf(manager.display(0)).includes('You found it! Thank you'), 'close return');
   await until(()=>shown('Quest complete:'),'completion notice');assert.deepEqual(questNotes,audio?[240,210,400]:[]);
-  await expectMarks([], 'no marks after completion');
+  await expectMarks([], 'no remaining Pip or Mara marks; Orin is offscreen');
   key(' ');
   await until(() => textOf(manager.display(0)).includes('My wooden keepsake is home again'), 'completed speech remembers return');
   key('Escape');
@@ -997,6 +1002,15 @@ try {
   assert.deepEqual(questNotes,audio?[240,210,400]:[],'no duplicate reward');
   await panel('i', 'Inventory is empty.');
   console.log('compiled quest: Pip/Mara, searching across scenes, cardinal/on-cell/diagonal/distance-2, pause/modal, pickup/detach, inventory, return and repeat acknowledgment passed');
+  await errandJourney({standalone:false,key,until,settle:settlePanel,text:()=>textOf(manager.display(0)),
+    move:(dir,x,y)=>walkTo('Arrow'+dir,x,y),
+    mark:visible=>expectMarks(visible?[[44,11,'!']]:[],'Orin reception marker'),
+    cross:async inn=>{
+      nextBank(inn?'inn':'outdoor');key(inn?'ArrowUp':'ArrowDown');
+      await until(()=>shown(inn?'Inn | Pos: 10,14 ':'Pos: 14,14 '),'errand door');
+      checkArrival(inn?'inn':'village');assert.equal(bitmapBank.entries.size,inn?64:56);
+    }});
+  assert.deepEqual(questNotes,audio?[240,210,400,240,180,400]:[],'three distinct errand cues, no duplicate');
   nextBank('outdoor');
   key('F2');
   await until(() => textOf(manager.display(0)).includes('Pos: 9,15') &&
@@ -1032,7 +1046,7 @@ try {
     key(' '); await until(() => shown('Try the east bank'), 'Mara after Pip');
     key('Escape'); await until(() => !shown('Try the east bank'), 'close Mara');
     await expectMarks([], 'no repeat clue mark');
-    assert.deepEqual(questNotes,audio?[240,210,400,240,180]:[]);
+    assert.deepEqual(questNotes,audio?[240,210,400,240,180,400,240,180]:[]);
     if(i===0)await until(()=>shown('Journal updated: New clue')&&!shown('Quest started:'),'clue replaces start');
     await panel('q', 'Find the wooden keepsake', true);
   }

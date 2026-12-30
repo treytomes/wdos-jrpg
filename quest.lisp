@@ -106,6 +106,9 @@
     (else #f)))
 (define (%jrpg-notice event)
   (case event
+    ((errand-start) "Quest started: The Long Way Home")
+    ((errand-delivered) "Journal updated: Return to Orin")
+    ((errand-done) "Quest complete: The Long Way Home")
     ((quest-start) "Quest started: Pip's keepsake")
     ((quest-clue) "Journal updated: New clue")
     ((quest-pickup) "Item acquired: Wooden keepsake")
@@ -113,3 +116,56 @@
     (else #f)))
 (define (%jrpg-notice-time left elapsed active?)
   (if active? (max 0 (- left elapsed)) left))
+
+;; The Long Way Home (#17). The third run-owned field tracks only the errand.
+(define (%jrpg-errand-next state scene role completed?)
+  (cond
+    ((not completed?) state)
+    ((and (eq? state 'locked) (eq? scene 'inn) (eq? role 'child)) 'available)
+    ((and (eq? state 'available) (eq? scene 'inn) (eq? role 'manager)) 'delivering)
+    ((and (eq? state 'delivering) (eq? scene 'mosswater) (eq? role 'villager-1)) 'returning)
+    ((and (eq? state 'returning) (eq? scene 'inn) (eq? role 'manager)) 'finished)
+    (else state)))
+(define (%jrpg-rowan? state scene role)
+  (and (eq? scene 'mosswater) (eq? role 'villager-1)
+       (memq state '(delivering returning finished))))
+(define (%jrpg-story-dialogue state scene role fallback)
+  (cond
+    ((and (eq? scene 'inn) (eq? role 'manager))
+     (let ((line (case state
+       ((available) "Pip asked me to thank Rowan for walking him home. Would you tell them? They patrol the village trails.")
+       ((delivering) "Look for Rowan on the village trails. They make sure everyone gets home safely.")
+       ((returning) "So that's why Pip's been drawing little maps on my napkins. I'd better buy him a notebook.")
+       (else #f))))
+       (if line (list (car fallback) line) fallback)))
+    ((%jrpg-rowan? state scene role)
+     (list "Rowan" (case state
+       ((delivering) "Pip thinks I walked him home? I was lost in the fog. He counted the turns for me. Tell Orin we helped each other.")
+       ((returning) "Tell Orin we helped each other.")
+       (else "I still count the turns the way Pip taught me."))))
+    (else fallback)))
+(define (%jrpg-story-glyph pip heard? role state)
+  (if (and (eq? role 'manager) (memq state '(available returning))) "!"
+      (%jrpg-glyph pip heard? role)))
+(define (%jrpg-objective state)
+  (case state
+    ((delivering) "Thank Rowan on the village trails.")
+    ((returning) "Tell Orin at the inn how Pip helped.")
+    (else #f)))
+(define (%jrpg-story-panel key pip heard? state)
+  (let ((base (%jrpg-panel key pip heard?)))
+    (if (and (eq? key 'q) (memq state '(delivering returning finished)))
+        (list (car base) (string-append "The Long Way Home - "
+          (if (eq? state 'finished) "Completed." (string-append "Active\n" (%jrpg-objective state)))
+          "\n" (cadr base))) base)))
+(define (%jrpg-story-event before after)
+  (cond ((and (eq? before 'available) (eq? after 'delivering)) 'errand-start)
+        ((and (eq? before 'delivering) (eq? after 'returning)) 'errand-delivered)
+        ((and (eq? before 'returning) (eq? after 'finished)) 'errand-done)
+        (else #f)))
+(define (%jrpg-story-cue event)
+  (case event
+    ((errand-start) 'quest-start)
+    ((errand-delivered) 'quest-clue)
+    ((errand-done) 'quest-done)
+    (else event)))

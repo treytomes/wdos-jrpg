@@ -173,7 +173,13 @@ Record build, viewport, zoom, alignment, contrast and any stale cells.
 - [ ] Pause, open menus and dialogs, then close. Reset indoors with F2 while
   marks are visible. Check loading frames and reentry for flashes or remnants.
 - [ ] Try both conversation orders. Check clue disappearance, turn-in ! and
-  no symbols after completion. Confirm Space still targets the same character.
+  no Pip/Mara symbols after Pip's completion. Confirm Space still targets the same character.
+- [ ] #17 (Trey, private extracted candidate): without coordinates or coaching,
+  check Orin's ! before accepting and on return, clear of hair and nearby actors;
+  check it disappears during delivery and all symbols disappear after both quests.
+  Talk across the counter, find Rowan by the prompt, retell the discovery, check Q,
+  return and revisit Rowan. Record build, elapsed time, clarity, cue comfort, any
+  confusion, and whether the ending lands. Check F2 restores the original names.
 
 ## Phase B — v5 standalone (Trey Tomes, unverified)
 
