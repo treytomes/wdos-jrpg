@@ -2,6 +2,11 @@
 (require 'test)
 (load "jrpg.lisp")
 
+(define-test jrpg-external-art
+  (check-true (pair? (string->svg (%jrpg-art-source "sign.svg"))))
+  (check (vector-length %jrpg-furnishing-files) 8)
+  (check (%jrpg-read-svg-text (open-input-string "  art\n")) "  art\n"))
+
 (define-test jrpg-decoration-animation
   (check (map (lambda (time) (%jrpg-furnishing-phase 6 352 384 time))
               '(0 159 160 320 640 1280)) '(0 0 1 2 4 0))
