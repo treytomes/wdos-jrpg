@@ -67,7 +67,7 @@ target is reported, not a merge gate. See `AGENTS.md` for ownership and QA rules
 - `cache.lisp` / `cache/`: optional persistent generated-art PNG cache.
 - `vendor/`: project-owned snapshots of the paper-doll model/SVG/geometry cache;
   no workshop UI or sibling-folder mount is needed at runtime.
-- `assets/images/`: owned copies of the terrain and slime SVGs.
+- `assets/images/`: terrain, slime, sign and inn scenery SVGs.
 - `assets/maps/mosswater.tmx`: 32×32-cell Tiled world, terrain and entity tags.
 - `assets/maps/inn.tmx`: 20×16-cell inn, rooms/furniture, exit and four residents.
 - `assets/tilesets/terrain.tsx`: external atlas and tile collision flags.
@@ -79,7 +79,10 @@ target is reported, not a merge gate. See `AGENTS.md` for ownership and QA rules
 
 Assets resolve relative to the initializer, not the current directory or the
 runtime's `/usr` palette. Editing these copies does not change system assets.
-The sign's small SVG is still embedded in the source.
+Edit `assets/images/sign.svg` for the village sign. The inn uses `wall*.svg`,
+`blanket.svg`, `pendulum.svg` and `lantern-light.svg` in the same directory.
+Keep their view boxes and transparent padding to preserve placement. Relaunch
+for edits to take effect; the image cache uses the SVG text as part of its key.
 
 Standard `console-ui`, `tiled`, `svg`/`xml`/`raster`, `sfx`/`audio-synth` and the compiled
 display/input/audio APIs remain **wdos dependencies**, not vendored libraries.

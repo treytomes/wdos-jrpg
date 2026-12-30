@@ -40,6 +40,21 @@
             (else (loop (- i 1)))))))
 (define (%jrpg-asset-path relative)
   (string-append %jrpg-project-root "assets/" relative))
+
+;; Keep exact source text in the cache key. Parse only when rasterizing a miss.
+(define (%jrpg-read-svg-text port)
+  (let loop ((parts '()) (total 0))
+    (let ((chunk (read-string 65536 port)))
+      (if (eof-object? chunk)
+          (apply string-append (reverse parts))
+          (let ((new-total (+ total (string-length chunk))))
+            (if (> new-total 1048576)
+                (error "JRPG: SVG too large")
+                (loop (cons chunk parts) new-total)))))))
+(define (%jrpg-art-source filename)
+  (call-with-input-file (%jrpg-asset-path (string-append "images/" filename))
+    %jrpg-read-svg-text))
+
 (load "cache.lisp")
 (load "villagers.lisp")
 (load "world.lisp")
@@ -308,9 +323,6 @@
             (bytevector-u8-set! bytes at 40) (bytevector-u8-set! bytes (+ at 1) 40)
             (bytevector-u8-set! bytes (+ at 2) 40) (bytevector-u8-set! bytes (+ at 3) 255))))))
   bytes)
-
-(define %jrpg-sign-svg
-  "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"29\" y=\"27\" width=\"6\" height=\"29\" fill=\"#805020\"/><rect x=\"15\" y=\"10\" width=\"34\" height=\"22\" rx=\"2\" fill=\"#603810\"/><rect x=\"18\" y=\"13\" width=\"28\" height=\"16\" fill=\"#e8c880\"/><path d=\"M23 21H39M34 17L39 21L34 25\" stroke=\"#603810\" stroke-width=\"2\" fill=\"none\"/></svg>")
 
 (define (%jrpg-position! body under frames elapsed tick previous-frame)
   (let ((margin (quotient jrpg-scene-cell 2))
@@ -852,8 +864,9 @@ Restores input and releases graphics on exit."
         (set! body (make-sprite (car frames)))
         (when (null? limits)
           (loading "Loading sign (cache/render)")
-          (set! sign-image (cached-image "sign" 64 96 (list %jrpg-sign-svg '(0 -36 64 96))
-            (lambda () (svg->image (string->svg %jrpg-sign-svg) 64 96 'view-box 0 -36 64 96))))
+          (let ((source (%jrpg-art-source "sign.svg")))
+            (set! sign-image (cached-image "sign" 64 96 (list source '(0 -36 64 96))
+              (lambda () (svg->image (string->svg source) 64 96 'view-box 0 -36 64 96)))))
           (set! sign (make-sprite sign-image))
           (loading "Choosing villagers and road patrols")
           (set! villagers (%jrpg-make-villagers (or (jrpg-villager-seed) (get-internal-real-time))))
