@@ -74,8 +74,9 @@ and load the project-local `sdd` skill before relevant work.
   workshop; synchronize explicitly and review changes, never at game startup.
 - Preserve scene transitions, actor reservations, modal/pause behavior, F2,
   caching and owned-resource cleanup. The scene uses all **64 bitmap slots**.
-- `TODO.md` is an issue-link index, not an accepted contract or issue-status copy.
-  Link new specs there; keep contracts, priorities and status in GitHub issues.
+- Use [GitHub Issues](https://github.com/treytomes/wdos-jrpg/issues) as the sole
+  roadmap and record of work contracts, priorities, approvals and delivery status.
+  Do not maintain a parallel backlog or issue index in the repository.
 
 ## Verified platform facts — 2026-12-21
 
