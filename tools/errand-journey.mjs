@@ -26,7 +26,7 @@ export async function errandJourney({move, key, until, text, settle, mark, cross
     await settle(); await mark(true);
     key('p');await wait('Paused');await settle();await mark(false);
     key('p');await until(()=>!has('Paused'),'resume at Orin');await settle();await mark(true);
-    await down(10,11,3);await right(4,5,11);await wait('Space: touch manager');
+    await down(10,11,3);await right(4,5,11);await wait('Space: touch Orin');
   }
   await move('Left',3,4); await down(5,9,3);await inspectOffer();
   await talk('Pip asked me to thank Rowan'); await wait('Quest started: The Long Way Home');
@@ -46,7 +46,7 @@ export async function errandJourney({move, key, until, text, settle, mark, cross
   const find = ()=>until(()=>has('Space: touch Rowan'),'select the moving walker',45000);
   await down(12,14,5);await right(6,10,14);await cross(false,true);
   await meet('Rowan');
-  await find();await talk('Pip thinks I walked him');
+  await find();await talk('Pip thinks I walked her');
   await wait('Journal updated: Return to Orin');await mark(false);await find();await talk('Tell Orin we helped each other.');
   await journal('Tell Orin at the inn how Pip helped.');
   if(standalone && seed===2026)await move('Up',9,16);

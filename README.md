@@ -95,7 +95,8 @@ target is reported, not a merge gate. See `AGENTS.md` for ownership and QA rules
 
 - `init.lisp`: lightweight home initialization and directory-entry launcher.
 - `jrpg.lisp`: the complete prototype and `jrpg-run!` entry.
-- `villagers.lisp`: seeded population, bounded road routes, traffic yielding,
+- `game/agents/`: one identity, visual seed and trait list per villager.
+- `villagers.lisp`: roster validation, bounded road routes, traffic yielding,
   movement/animation and run-local sprite state.
 - `world.lisp`: validated scene data, portal links and authored inn actor tags.
 - `tiles.lisp`: compact render indices and symmetric indoor-wall orientations.
@@ -130,8 +131,13 @@ remains independent. No new license has been assigned here.
 
 ## Villagers
 
-Each normal run creates **four distinct randomized appearance recipes** and
-road patrols. One starts near the player, with the others distributed over the
+Eight authored identities live under `game/agents/`. Rowan, Lark, Bram and
+Tessa walk the roads; Mara, Pip, Nell and Orin use the inn map’s placements.
+Each character’s visual seed is fixed. Traits describe the cast; they do not
+trigger random events or alter the two authored quests. On the trails, Lark,
+Bram and Tessa introduce themselves on first contact. Orin introduces Rowan.
+
+Each normal run generates four road patrols. One starts near the player, with the others distributed over the
 world. Routes use the current Tiled ground matrix and collision metadata, not
 hard-coded coordinates. A saved route has at most 17 cells; traffic replans are
 bounded to 18. Villagers patrol both ways with 320ms steps and short rests.
@@ -143,12 +149,11 @@ reserved movement corridors, including head-on swaps. A departing villager's
 cell becomes available when its step finishes. Terrain, map edges,
 the spawn cell and signpost are respected. Pause, menus and dialogs freeze
 patrols; F2 restores their original routes/positions while keeping appearances
-and images. A fresh run chooses a new population.
-Random adults have a 25% chance of facial hair, split equally among mustache,
-beard and both; randomly generated children are clean-shaven.
+and images. F2 clears introductions and quest progress. A fresh run can vary
+patrols without rerolling anyone’s appearance.
 
 Stand within one tile of a villager and press **Space** to touch them. Each has
-one canned line in a standard dialog; no ELIZA engine is loaded yet. The nearest
+authored dialogue in a standard dialog; no ELIZA engine is loaded yet. The nearest
 reachable sign/villager is selected using actual world positions; the sign wins
 ties. The footer names the current target. Dialogs freeze player/patrol movement,
 and Escape closes the dialog rather than exiting. Held movement is not replayed
@@ -225,9 +230,8 @@ Read-only mounts or failed writes fall back to rendering; failures stop further
 cache writes for that run, without failing gameplay. Loading remains cancellable.
 Finite smoke runs and quiet module loading do not write cache files.
 
-By default villagers still get a fresh random population each run, so static
-artwork reuses its cache but newly chosen villager recipes need new frames.
-For fully warm subsequent loads, choose a repeatable population seed:
+Patrol routes can change without invalidating the fixed cast’s artwork. To
+repeat the same patrols, choose a route seed:
 
 ```lisp
 (load "~/jrpg.lisp")
@@ -235,8 +239,7 @@ For fully warm subsequent loads, choose a repeatable population seed:
   (jrpg-run!))
 ```
 
-Repeat with the same seed for the same appearances/patrols; change it for another
-population. To run without reading or writing the cache:
+Changing that seed affects routes, not identities. To run without reading or writing the cache:
 
 ```lisp
 (parameterize ((jrpg-asset-cache-enabled? #f))
@@ -246,7 +249,7 @@ population. To run without reading or writing the cache:
 `jrpg-asset-cache-stats` records the latest run as
 `#(hits generated saved write-refusals)`. The cache is disposable: its PNGs may
 be removed while the game is stopped. Old versions/seeds are not automatically
-pruned, so random populations can grow the folder. Persistence depends on the
+pruned; changing artwork can grow the folder. Persistence depends on the
 mounted `/home` provider; memory-only mounts lose the cache at shutdown.
 
 The compiled synthetic/memory-VFS regression checks all **56 outdoor PNGs** on a warm
@@ -296,7 +299,7 @@ another display. Ordinary launches, including Preview, keep text indicators.
 
 ## Floating quest indicators (#18)
 
-A gold **!** above Pip means he has a quest to offer or you can return the
+A gold **!** above Pip means she has a quest to offer or you can return the
 keepsake. A cyan **?** above Mara means she has a useful clue you haven't heard
 this run. Speaking to her early removes the question mark without starting the
 quest. After Pip’s quest, Orin has a gold **!** to offer the next errand and
@@ -325,7 +328,7 @@ says **“Space: pick up wooden keepsake”**. A reachable sign/NPC takes priori
 movement, pause, menus and dialogs refuse pickup. The marker is not a collider.
 
 Pickup removes the world sprite and shows **Inventory: Wooden keepsake** until
-you return it to Pip. His thank-you opens once as the item is consumed; later
+you return it to Pip. Her thank-you opens once as the item is consumed; later
 family speech remembers the return. Progress survives scene transitions, but F2
 clears the quest/inventory/completion and returns to the outdoor spawn, preserving
 grid/sound settings. A fresh run starts fresh; there is no save system or currency

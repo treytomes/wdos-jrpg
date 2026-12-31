@@ -1,0 +1,10 @@
+(define nell-identity
+  '((id . nell)
+    (binding . cleaner)
+    (home . inn)
+    (name . "Nell")
+    (gender . female)
+    (occupation . "housekeeper")
+    (visual-seed . 3313)
+    (traits industrious organized perceptive sociable)
+    (speech . #f)))

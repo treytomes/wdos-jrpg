@@ -1,0 +1,10 @@
+(define mara-identity
+  '((id . mara)
+    (binding . guest)
+    (home . inn)
+    (name . "Mara")
+    (gender . female)
+    (occupation . "traveler")
+    (visual-seed . 1207)
+    (traits caring cautious attentive)
+    (speech . #f)))

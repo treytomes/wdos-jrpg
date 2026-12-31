@@ -1,0 +1,10 @@
+(define pip-identity
+  '((id . pip)
+    (binding . child)
+    (home . inn)
+    (name . "Pip")
+    (gender . female)
+    (occupation . "young guest")
+    (visual-seed . 2249)
+    (traits curious adventurous forgetful clumsy)
+    (speech . #f)))

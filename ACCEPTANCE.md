@@ -90,7 +90,7 @@ In VS Code, open `jrpg.lisp` and use **wdos: Run in wdos Preview**;
 - [ ] The nearest reachable sign/villager receives Space; the sign wins ties.
   Each villager has a distinct line. F2 restores routes and touch/collision state.
 - [ ] Pause, menus and dialogs freeze patrols; F2 restores original routes
-  without reloading pictures. A fresh run creates a different population.
+  without reloading pictures. A fresh run can change routes but not appearances.
 - [ ] Off-screen villagers keep their patrol progress and return at the current
   position/pose without ghosts or stale frames. Pause is visually quiet.
 - [ ] Water patches animate every pond, including cells outside the viewport;
@@ -100,7 +100,7 @@ In VS Code, open `jrpg.lisp` and use **wdos: Run in wdos Preview**;
 - [ ] Run twice with the same `jrpg-villager-seed`: the second load is faster,
   all art/patrols match, and the outdoor start shows 56 cache hits with no generated images.
 - [ ] Missing/damaged cache PNGs regenerate; read-only cache storage does not
-  prevent play. New seeds/artwork use different entries.
+  prevent play. New visual recipes/artwork use different entries; patrol seeds do not.
 - [ ] Escape during villager-frame loading releases partial images/sprites and
   permits a fresh run.
 - [ ] Camera follows in pixels, clamps at map edges, and pins oversized
@@ -221,6 +221,15 @@ must work without the previous cache. This is not a Preview persistence test.
   on repeats, and Orin has the turn-in !. No markers after both quests.
 - [ ] On a separate run reset outdoors with the ? visible; check no flash
   or leftover marker. Compare standalone and text fallback separately.
+
+## #24 · Cast study 01 (Trey Tomes, not yet verified)
+
+- [ ] Compare all eight villagers across fresh launches with different patrol
+  seeds. Record build, viewport, readability, face/outfit and role recognition.
+- [ ] Before speaking, check hidden names remain generic. Meet Lark, Bram and
+  Tessa, revisit after a scene change and reset. Confirm Orin introduces Rowan.
+- [ ] Complete both quests. Check Pip’s she/her lines, Rowan’s moving marker,
+  the unchanged journal sequence, and no random loss or forgotten objectives.
 
 ## Record only what was observed
 

@@ -84,7 +84,8 @@ export async function scenario(mode, seed = 2026) {
   // only after game-owned graphics have unwound, before host shutdown.
   const outdoor = mode.startsWith('rowan-');
   const errand = mode==='errand';
-  const real = mode==='journey'||errand;
+  const introductions = mode==='introductions';
+  const real = mode==='journey'||errand||introductions;
   const pre = (mode==='reserve'||mode==='rowan-text') ? "(require 'console-ui) (set-display-mode! 4 'sprite) (set-display-mode! 4 'off)" : '';
   const instrumented = `${pre}
     (define result (guard (e (else 'refused)) ${entry} 'returned))
@@ -92,7 +93,18 @@ export async function scenario(mode, seed = 2026) {
   // Separate #17 scenario fixes only the seed, never the route, timing or quest state.
   // Fault probes only: start at the outdoor delivery visit. The real journey
   // above and the standard entry never use this synthetic quest state.
-  const files=outdoor ? source.map(f=>{
+  // Controlled geometry only: leave identities, input, dialogue and reset intact.
+  const files=introductions ? source.map(f=>{
+    if(f.path!=='villagers.lisp')return f;
+    return data(f.path,readFileSync(f.path,'utf8')+`
+(define original-patrols %jrpg-make-villagers)
+(define (%jrpg-make-villagers seed)
+  (let ((people (original-patrols seed)) (row 15))
+    (for-each (lambda (npc)
+      (vector-set! npc 16 (vector (list 10 row)))
+      (%jrpg-npc-reset! npc) (set! row (+ row 1))) people)
+    people))`);
+  }) : outdoor ? source.map(f=>{
     if(f.path===manifest.entry)return data(f.path,instrumented);
     if(f.path!=='jrpg.lisp')return f;
     const raw=readFileSync(f.path,'utf8'), initial="(vector 'not-started #f 'locked)";
@@ -228,7 +240,32 @@ export async function scenario(mode, seed = 2026) {
   function enter(){next='inn';key('ArrowUp')}
   const arrived=()=>text().includes('Inn | Pos: 10,14') && icons().length===2;
   try {
-    if(mode==='rowan-text'){
+    if(introductions){
+      const show=label=>until(()=>text().includes(label),label,9000);
+      await until(()=>text().includes('Pos: 9,15') && text().includes('Space: touch sign'),'sign wins tie',190000);
+      const people=[['Lark','pond keeper','Yesterday it was a fence post.'],
+        ['Bram','sign painter',"The inn's east."],['Tessa','courier','I take the long way home.']];
+      for(const [i,[name,job,line]] of people.entries()){
+        await move('Down',9,16+i);await show(`Space: touch villager-${i+2}`);
+        assert.ok(!text().includes(name));key('ArrowRight');await show(`Blocked by villager-${i+2}`);
+        await show(`Space: touch villager-${i+2}`);assert.ok(!text().includes(name));
+        key(' ');await show(`${name}, ${job}`);await show(line);key('Escape');await show('Space: touch '+name);
+      }
+      for(let y=17;y>=16;y--)await move('Up',9,y);
+      await show('Space: touch Lark');await move('Down',9,17);await move('Down',9,18);
+      // Reach the door via row 16, avoiding the tree at (14,18).
+      await move('Down',9,19);for(let x=10;x<=11;x++)await move('Right',x,19);
+      for(let y=18;y>=16;y--)await move('Up',11,y);
+      for(let x=12;x<=14;x++)await move('Right',x,16);
+      for(let y=15;y>=14;y--)await move('Up',14,y);
+      enter();await until(arrived,'inn after introductions');next='outdoor';key('ArrowDown');
+      await until(()=>text().includes('Pos: 14,14 '),'return after introductions');
+      await move('Down',14,15);await move('Down',14,16);
+      for(let x=13;x>=11;x--)await move('Left',x,16);
+      await show('Space: touch Lark');key('F2');await show('Space: touch sign');
+      for(let y=16;y<=18;y++){await move('Down',9,y);await show(`Space: touch villager-${y-14}`);}
+      key('Escape');console.log('All three introductions, sign tie, collision, travel and F2 passed');
+    }else if(mode==='rowan-text'){
       const clue=()=>{
         const plane=layer(0);if(!(plane instanceof TextDisplay))return false;
         const lines=text().split('\n');

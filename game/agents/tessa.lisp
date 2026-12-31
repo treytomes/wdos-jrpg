@@ -1,0 +1,10 @@
+(define tessa-identity
+  '((id . tessa)
+    (binding . villager-4)
+    (home . mosswater)
+    (name . "Tessa")
+    (gender . female)
+    (occupation . "courier")
+    (visual-seed . 27849)
+    (traits curious sociable adventurous talkative)
+    (speech . "I take the long way home. That's where I hear the good stories.")))

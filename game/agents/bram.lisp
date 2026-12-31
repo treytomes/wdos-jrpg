@@ -1,0 +1,10 @@
+(define bram-identity
+  '((id . bram)
+    (binding . villager-3)
+    (home . mosswater)
+    (name . "Bram")
+    (gender . male)
+    (occupation . "sign painter")
+    (visual-seed . 5172)
+    (traits proud meticulous opinionated good-natured)
+    (speech . "The inn's east. I painted the arrow twice, and people still ask.")))

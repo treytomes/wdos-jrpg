@@ -19,7 +19,7 @@ function seed(relative = '') {
     const path = join(relative, entry.name);
     if (entry.isDirectory() && entry.name === 'assets') seed(path);
     else if (entry.isDirectory() && relative.startsWith('assets')) seed(path);
-    else if (entry.isDirectory() && entry.name === 'vendor') seed(path);
+    else if (entry.isDirectory() && (entry.name === 'vendor' || path === 'game' || path === 'game/agents')) seed(path);
     else if (/\.(lisp|tmx|tsx|svg|sfx)$/.test(path)) {
       files[`/home/${path}`] = readFileSync(join(root, path), 'utf8');
     }

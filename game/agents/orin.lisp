@@ -1,0 +1,10 @@
+(define orin-identity
+  '((id . orin)
+    (binding . manager)
+    (home . inn)
+    (name . "Orin")
+    (gender . male)
+    (occupation . "innkeeper")
+    (visual-seed . 4421)
+    (traits hospitable thoughtful generous community-minded)
+    (speech . #f)))

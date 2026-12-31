@@ -133,14 +133,14 @@
   (cond
     ((and (eq? scene 'inn) (eq? role 'manager))
      (let ((line (case state
-       ((available) "Pip asked me to thank Rowan for walking him home. Would you tell them? They patrol the village trails.")
-       ((delivering) "Look for Rowan on the village trails. They make sure everyone gets home safely.")
-       ((returning) "So that's why Pip's been drawing little maps on my napkins. I'd better buy him a notebook.")
+       ((available) "Pip asked me to thank Rowan for walking her home. Would you tell him? He patrols the village trails.")
+       ((delivering) "Look for Rowan on the village trails. He makes sure everyone gets home safely.")
+       ((returning) "So that's why Pip's been drawing little maps on my napkins. I'd better buy her a notebook.")
        (else #f))))
        (if line (list (car fallback) line) fallback)))
     ((%jrpg-rowan? state scene role)
      (list "Rowan" (case state
-       ((delivering) "Pip thinks I walked him home? I was lost in the fog. He counted the turns for me. Tell Orin we helped each other.")
+       ((delivering) "Pip thinks I walked her home? I was lost in the fog. She counted the turns for me. Tell Orin we helped each other.")
        ((returning) "Tell Orin we helped each other.")
        (else "I still count the turns the way Pip taught me."))))
     (else fallback)))
