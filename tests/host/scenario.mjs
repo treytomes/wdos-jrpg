@@ -17,9 +17,10 @@ function argument(value) {
   if (typeof value === 'bigint' && Number.isSafeInteger(Number(value))) return Number(value);
   throw Error('Invalid scenario argument');
 }
+const landmarks = readFileSync(new URL('../scenarios/landmarks.lisp', import.meta.url), 'utf8');
 export function readPlan(source, commands) {
   const vm = createCog({libRoot:'lib', readFile:readLibrary});
-  const result = evaluate(vm, source);
+  const result = evaluate(vm, `${landmarks}\n${source}`);
   assert.equal(result.error, null);
   assert.equal(result.exit, null);
   const rows = listItems(result.value);

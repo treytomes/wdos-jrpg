@@ -41,3 +41,22 @@ test('three strangers introduce themselves before travel; F2 hides names again',
   assert.deepEqual(plan.slice(reset+1).filter(([op])=>op==='wait').map(([,line])=>line),
     ['sign','villager-2','villager-3','villager-4'].map(n=>'Space: touch '+n));
 });
+
+test('named walks cross the actual bedroom threshold and never bypass a portal', () => {
+  const moves = {left:true, right:true, up:true, down:true};
+  assert.deepEqual(readPlan('(walk-from bedroom-hall (walk-to bedroom-door))', moves),
+    [['up',6,6,3]]);
+  assert.deepEqual(readPlan('(walk-from bedside (walk-to bedroom-door) (walk-to bedroom-hall))', moves),
+    [['down',5,7,3]]);
+  assert.deepEqual(readPlan('(walk-from bedroom-hall (walk-to bedroom-door) (walk-to bedroom-hall))', moves),
+    [['up',6,6,3],['down',7,7,3]]);
+  for (const [step,reason] of [
+    ['(walk-to inn-steps)', /cross scenes/],
+    ['(walk-to beside-pip)', /diagonal walk/],
+    ['(walk-to bedroom-hall)', /duplicate waypoint/],
+    ["(walk-to '(inn 20 7))", /invalid landmark/],
+    ['(walk-to missing-door)', /missing-door/],
+    ['bedroom-door', /expected walk-to/],
+    ['', /missing destination/],
+  ]) assert.throws(()=>readPlan(`(walk-from bedroom-hall ${step})`, moves),reason);
+});

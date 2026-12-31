@@ -4,7 +4,9 @@
   (define meeting-x (if standalone? (if (= seed 2026) 9 7) 10))
   (define south-route? (and standalone? (= seed 2026)))
   (define reception
-    '((check-offer) (down 10 11 3) (right 4 5 11) (wait "Space: touch Orin")))
+    (append '((check-offer))
+            (walk-from reception-view (walk-to reception-aisle) (walk-to reception-counter))
+            '((wait "Space: touch Orin"))))
   (define meeting
     (append '((down 15 16 14) (left 13 12 16))
             (if standalone? '() '((check-text-clue)))
@@ -13,12 +15,14 @@
             '((find "Rowan"))))
   (append
     ;; Orin offers the errand. Repeating the conversation must not restart it.
-    '((left 3 3 4) (down 5 9 3)) reception
+    (walk-from beside-pip (walk-to bedside) (walk-to bedroom-door) (walk-to reception-view))
+    reception
     '((talk "Pip asked me to thank Rowan")
       (wait "Quest started: The Long Way Home")
       (talk "Look for Rowan")
-      (journal "Thank Rowan on the village trails.")
-      (down 12 14 5) (right 6 10 14) (cross #f #t))
+      (journal "Thank Rowan on the village trails."))
+    (walk-from reception-counter (walk-to lobby-center) (walk-to inn-entrance))
+    '((cross #f #t))
     ;; Wait for the actual walker, not just the expected tile.
     meeting
     '((find "Rowan") (talk "Pip thinks I walked her")
@@ -28,14 +32,18 @@
     (if south-route? '((up 16 16 9)) '())
     (list (list 'right (+ meeting-x 1) 14 16))
     ;; Delivery and the two completed journal entries.
-    '((doorway) (cross #t) (left 9 3 14) (up 13 9 3)) reception
+    '((doorway) (cross #t))
+    (walk-from inn-entrance (walk-to lobby-west) (walk-to reception-view))
+    reception
     '((talk "So that's why Pip's been drawing")
       (wait "Quest complete: The Long Way Home")
-      (journal #f) (talk "Welcome to Mosswater Inn!")
-      (left 4 3 11) (up 10 9 3) (settle) (hidden)
+      (journal #f) (talk "Welcome to Mosswater Inn!"))
+    (walk-from reception-counter (walk-to reception-aisle) (walk-to reception-view))
+    '((settle) (hidden)
       (shown "Quest: The Long Way Home completed."))
     (if standalone?
-        (append '((down 10 14 3) (right 4 10 14) (cross #f)) meeting
+        (append (walk-from reception-view (walk-to lobby-west) (walk-to inn-entrance))
+                '((cross #f)) meeting
                 '((talk "I still count the turns")
                   (absent "Quest complete: The Long Way Home")))
         '())))

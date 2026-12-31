@@ -150,6 +150,25 @@ Read the standalone scenarios in play order:
 3. [Introductions](tests/scenarios/introductions.lisp) is a separate controlled
    encounter for hidden names, collision, travel and F2.
 
+Name a route with [scenario landmarks](tests/scenarios/landmarks.lisp):
+
+```lisp
+(walk-from inn-entrance
+  (walk-to main-hall)
+  (walk-to bedroom-hall)
+  (walk-to bedroom-door)
+  (walk-to bedside)
+  (walk-to beside-pip))
+```
+
+`walk-from` declares the expected starting tile, not a teleport. Each `walk-to`
+is a straight leg; give a waypoint at every turn. A route cannot cross a scene
+boundary. Keep portal actions and live patrol selection explicit. Adjacent legs
+in the same direction can share a range, but the host verifies every step.
+This is authored routing, not automatic pathfinding. These coordinates are
+currently test data: Tiled supports named rectangles, but the game’s scene
+validator does not yet admit a `landmark` object class.
+
 A walk such as `(up 13 7 10)` visits rows 13 through 7 at column 10. Ranges
 include both destinations, not the starting tile. `(doorway)` lets the host
 handle a blocked entrance without accepting a missed step. The Lisp forms

@@ -1,18 +1,29 @@
-;;; Start at the inn entrance. Each walk lists the first and last destination
-;;; along an axis, followed by the fixed coordinate. Both endpoints are included.
+;;; Each named leg expands into ordinary keyboard steps before play begins.
 (define (pips-keepsake)
   (define to-pip
-    '((up 13 7 10) (left 9 3 7) (up 6 4 3) (right 4 4 4)))
+    (walk-from inn-entrance
+      (walk-to main-hall)
+      (walk-to bedroom-hall)
+      (walk-to bedroom-door)
+      (walk-to bedside)
+      (walk-to beside-pip)))
   (append
     to-pip
-    '((talk "I lost my wooden keepsake")
-      ;; Leave by the bedroom door and cross into the village.
-      (left 3 3 4) (down 5 7 3) (right 4 10 7) (down 8 14 10)
-      (leave-searching)
-      ;; Approach from the north. Wait for eligibility and inventory feedback.
-      (down 15 16 14) (left 13 8 16) (down 17 19 8)
-      (pickup "Space: pick up" "Inventory: Wooden keepsake")
-      ;; A patrol may force the side approach to the same entrance.
-      (up 18 16 8) (right 9 14 16) (doorway) (enter-inn))
+    '((talk "I lost my wooden keepsake"))
+    (walk-from beside-pip
+      (walk-to bedside)
+      (walk-to bedroom-door)
+      (walk-to bedroom-hall)
+      (walk-to main-hall)
+      (walk-to inn-entrance))
+    '((leave-searching))
+    (walk-from inn-steps
+      (walk-to trail-junction)
+      (walk-to pond-turn)
+      (walk-to pond-bank))
+    '((pickup "Space: pick up" "Inventory: Wooden keepsake"))
+    (walk-from pond-bank (walk-to pond-turn) (walk-to trail-junction))
+    ;; The host verifies the ordinary or obstructed approach to the same door.
+    '((doorway) (enter-inn))
     to-pip
     '((talk "You found it!"))))
