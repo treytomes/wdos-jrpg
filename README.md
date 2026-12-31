@@ -141,9 +141,22 @@ Do not put tests into the standalone game manifest or add a second input owner.
 
 ### Following a test from Lisp to the host
 
-Start with [`tests/scenarios/the-long-way-home.lisp`](tests/scenarios/the-long-way-home.lisp).
+Read the standalone scenarios in play order:
+
+1. [Pip’s Keepsake](tests/scenarios/pips-keepsake.lisp) starts at the inn entrance
+   and finishes by Pip. The host verifies the searching image charge and pickup.
+2. [The Long Way Home](tests/scenarios/the-long-way-home.lisp) continues from that
+   position. It also runs against the text-profile harness’s own keepsake journey.
+3. [Introductions](tests/scenarios/introductions.lisp) is a separate controlled
+   encounter for hidden names, collision, travel and F2.
+
+A walk such as `(up 13 7 10)` visits rows 13 through 7 at column 10. Ranges
+include both destinations, not the starting tile. `(doorway)` lets the host
+handle a blocked entrance without accepting a missed step. The Lisp forms
+describe **test actions**, not the production quest definitions in `quest.lisp`.
+
 The pinned WDOS reference evaluator builds a list of steps for the selected patrol.
-The host checks the command names and argument representation before executing the
+The host checks command names, argument shapes and walk ranges before executing the
 plan against the live player. The scenario cannot award quest credit. It is trusted
 test source, not a user script or an alternative game engine. The host still checks
 actual dialogue, movement, markers and the journal. The cast and controlled runtime
@@ -151,6 +164,7 @@ fixtures in `tests/fixtures/` load only into the test filesystem.
 
 ```sh
 node tests/host/test-errand.mjs       # both quests using keyboard input
+node tests/host/test-introductions.mjs # controlled introduction and reset checks
 node tests/host/test-cast.mjs         # compare the eight idle frames
 ROWAN_CASE=reset node tests/host/rowan-checks.mjs
 ```

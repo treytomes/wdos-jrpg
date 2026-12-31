@@ -1,3 +1,4 @@
+import {runPlan, walking} from './scenario.mjs';
 import {errandJourney} from './errand-journey.mjs';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -243,27 +244,25 @@ export async function scenario(mode, seed = 2026) {
     if(introductions){
       const show=label=>until(()=>text().includes(label),label,9000);
       await until(()=>text().includes('Pos: 9,15') && text().includes('Space: touch sign'),'sign wins tie',190000);
-      const people=[['Lark','pond keeper','Yesterday it was a fence post.'],
-        ['Bram','sign painter',"The inn's east."],['Tessa','courier','I take the long way home.']];
-      for(const [i,[name,job,line]] of people.entries()){
-        await move('Down',9,16+i);await show(`Space: touch villager-${i+2}`);
-        assert.ok(!text().includes(name));key('ArrowRight');await show(`Blocked by villager-${i+2}`);
-        await show(`Space: touch villager-${i+2}`);assert.ok(!text().includes(name));
-        key(' ');await show(`${name}, ${job}`);await show(line);key('Escape');await show('Space: touch '+name);
-      }
-      for(let y=17;y>=16;y--)await move('Up',9,y);
-      await show('Space: touch Lark');await move('Down',9,17);await move('Down',9,18);
-      // Reach the door via row 16, avoiding the tree at (14,18).
-      await move('Down',9,19);for(let x=10;x<=11;x++)await move('Right',x,19);
-      for(let y=18;y>=16;y--)await move('Up',11,y);
-      for(let x=12;x<=14;x++)await move('Right',x,16);
-      for(let y=15;y>=14;y--)await move('Up',14,y);
-      enter();await until(arrived,'inn after introductions');next='outdoor';key('ArrowDown');
-      await until(()=>text().includes('Pos: 14,14 '),'return after introductions');
-      await move('Down',14,15);await move('Down',14,16);
-      for(let x=13;x>=11;x--)await move('Left',x,16);
-      await show('Space: touch Lark');key('F2');await show('Space: touch sign');
-      for(let y=16;y<=18;y++){await move('Down',9,y);await show(`Space: touch villager-${y-14}`);}
+      await runPlan('introductions', '(introductions)', {
+        ...walking(move), wait: show, restart: () => key('F2'),
+        async stranger(binding, name) {
+          await show('Space: touch '+binding);
+          assert.ok(!text().includes(name));
+          key('ArrowRight'); await show('Blocked by '+binding);
+          await show('Space: touch '+binding);
+          assert.ok(!text().includes(name));
+        },
+        async introduce(name, title, greeting) {
+          key(' '); await show(title); await show(greeting);
+          key('Escape'); await show('Space: touch '+name);
+        },
+        async 'visit-inn'() {
+          enter(); await until(arrived,'inn after introductions');
+          next='outdoor'; key('ArrowDown');
+          await until(()=>text().includes('Pos: 14,14 '),'return after introductions');
+        },
+      });
       key('Escape');console.log('All three introductions, sign tie, collision, travel and F2 passed');
     }else if(mode==='rowan-text'){
       const clue=()=>{
@@ -336,28 +335,23 @@ export async function scenario(mode, seed = 2026) {
               assert.equal(bytes.delivery,9718592);
             }
           }
-          async function pip(line){
-            for(let y=13;y>=7;y--)await move('Up',10,y);
-            for(let x=9;x>=3;x--)await move('Left',x,7);
-            for(let y=6;y>=4;y--)await move('Up',3,y);
-            await move('Right',4,4);key(' ');await until(()=>text().includes(line),line,8000);
-            key('Escape');await until(()=>!text().includes(line),'close Pip',8000);
-          }
-          await pip('I lost my wooden keepsake');await move('Left',3,4);
-          for(let y=5;y<=7;y++)await move('Down',3,y);
-          for(let x=4;x<=10;x++)await move('Right',x,7);
-          for(let y=8;y<=14;y++)await move('Down',10,y);
-          peaks.searching=0;bytes.searching=0;next='searching';key('ArrowDown');
-          await until(()=>text().includes('Pos: 14,14 '),'search');await settle();assert.equal(slots(),57);
-          await move('Down',14,15);await move('Down',14,16);
-          for(let x=13;x>=8;x--)await move('Left',x,16);
-          for(let y=17;y<=19;y++)await move('Down',8,y);
-          await until(()=>text().includes('Space: pick up'),'pickup');key(' ');
-          await until(()=>text().includes('Inventory: Wooden keepsake'),'carrying');
-          for(let y=18;y>=16;y--)await move('Up',8,y);
-          for(let x=9;x<=14;x++)await move('Right',x,16);
-          if(await move('Up',14,15)!=='side-door')await move('Up',14,14);
-          await cross(true);await pip('You found it!');
+          await runPlan('pips-keepsake', '(pips-keepsake)', {
+            ...walking(move),
+            async talk(line) {
+              key(' '); await until(()=>text().includes(line),line,8000);
+              key('Escape'); await until(()=>!text().includes(line),'close Pip',8000);
+            },
+            async 'leave-searching'() {
+              peaks.searching=0; bytes.searching=0; next='searching'; key('ArrowDown');
+              await until(()=>text().includes('Pos: 14,14 '),'search');
+              await settle(); assert.equal(slots(),57);
+            },
+            async pickup(prompt, inventory) {
+              await until(()=>text().includes(prompt),'pickup'); key(' ');
+              await until(()=>text().includes(inventory),'carrying');
+            },
+            'enter-inn': () => cross(true),
+          });
           await errandJourney({standalone:true,seed,move,key,until,settle,text,cross,mark:async visible=>{
             if(phase==='delivery'){
               assert.equal(icons().length,1);assert.equal(icons()[0].image,rowanImage);
