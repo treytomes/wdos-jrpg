@@ -1,18 +1,18 @@
-import { Machine } from '../wdos/src/os/index.js';
-import { Bitmaps } from '../wdos/src/os/bitmap.js';
+import { Machine } from '../../../wdos/src/os/index.js';
+import { Bitmaps } from '../../../wdos/src/os/bitmap.js';
 // Probe the real game policy at a pre-allocation seam in fresh hosts.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { compiledKernel } from '../wdos/tools/cog-transcripts.mjs';
-import { APP_CONFIG } from '../wdos/tools/app-config.mjs';
-import { createRoot } from '../wdos/src/fs/root.js';
-import { seedRoot } from '../wdos/src/fs/seed.js';
-import { COG_LIBRARY, createCogKernel } from '../wdos/src/cog/kernel.js';
-import { SEED_FILES } from '../wdos/src/cog/programs.js';
+import { compiledKernel } from '../../../wdos/tools/cog-transcripts.mjs';
+import { APP_CONFIG } from '../../../wdos/tools/app-config.mjs';
+import { createRoot } from '../../../wdos/src/fs/root.js';
+import { seedRoot } from '../../../wdos/src/fs/seed.js';
+import { COG_LIBRARY, createCogKernel } from '../../../wdos/src/cog/kernel.js';
+import { SEED_FILES } from '../../../wdos/src/cog/programs.js';
 
-const root = fileURLToPath(new URL('.', import.meta.url));
+const root = fileURLToPath(new URL('../../', import.meta.url));
 const files = {};
 function seed(relative = '') {
   for (const entry of readdirSync(join(root, relative), { withFileTypes: true })) {
@@ -30,7 +30,7 @@ function projectVfs() {
   const vfs = createRoot();
   const seeded = seedRoot(vfs, [
     ...SEED_FILES,
-    ...COG_LIBRARY.map(path => [`/${path}`, readFileSync(new URL(`../wdos/${path}`, import.meta.url), 'utf8')]),
+    ...COG_LIBRARY.map(path => [`/${path}`, readFileSync(new URL(`../../../wdos/${path}`, import.meta.url), 'utf8')]),
     ...Object.entries(files),
   ]);
   assert.equal(seeded.failed, 0);
@@ -55,7 +55,7 @@ async function modelLines(lines, compiled, maxBitmapEntries = 256) {
     init:null,
     config:APP_CONFIG,
     timeBudgetMs:20000,
-    readLib:path => readFileSync(new URL(`../wdos/${path}`, import.meta.url), 'utf8'),
+    readLib:path => readFileSync(new URL(`../../../wdos/${path}`, import.meta.url), 'utf8'),
   });
   const machine = new Machine({terminal, kernel, maxBitmapEntries, vfs:projectVfs()});
   try {

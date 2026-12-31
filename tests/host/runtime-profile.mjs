@@ -1,28 +1,28 @@
-import {errandJourney} from './tools/errand-journey.mjs';
+import {errandJourney} from './errand-journey.mjs';
 // Both evaluators plus compiled graphics with a synthetic canvas/keyboard; no OS audio.
-import { RecordingAudioBackend } from '../wdos/src/os/audio-backend.js';
+import { RecordingAudioBackend } from '../../../wdos/src/os/audio-backend.js';
 import nativeAssert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { writeTestArtifact } from './tools/write-test-artifact.mjs';
-import { compiledKernel, typeLines } from '../wdos/tools/cog-transcripts.mjs';
-import { APP_CONFIG } from '../wdos/tools/app-config.mjs';
-import { createRoot } from '../wdos/src/fs/root.js';
-import { seedRoot } from '../wdos/src/fs/seed.js';
-import { COG_LIBRARY, createCogKernel } from '../wdos/src/cog/kernel.js';
-import { SEED_FILES } from '../wdos/src/cog/programs.js';
-import { DisplayManager } from '../wdos/src/display/manager.js';
-import { TextDisplay } from '../wdos/src/display/text.js';
-import { SolidColorDisplay } from '../wdos/src/display/solid-color.js';
-import { PixelDisplay } from '../wdos/src/display/pixel.js';
-import { Sprite, SpriteDisplay } from '../wdos/src/display/sprite.js';
-import { TileDisplay } from '../wdos/src/display/tile.js';
-import { encodePng } from '../wdos/src/os/png.js';
-import { Machine, SYSCALL } from '../wdos/src/os/index.js';
-import { ATLAS, makeKeyboard, makeCanvas, pageOf } from '../wdos/tools/paces-fixtures.mjs';
+import { writeTestArtifact } from '../../tools/write-test-artifact.mjs';
+import { compiledKernel, typeLines } from '../../../wdos/tools/cog-transcripts.mjs';
+import { APP_CONFIG } from '../../../wdos/tools/app-config.mjs';
+import { createRoot } from '../../../wdos/src/fs/root.js';
+import { seedRoot } from '../../../wdos/src/fs/seed.js';
+import { COG_LIBRARY, createCogKernel } from '../../../wdos/src/cog/kernel.js';
+import { SEED_FILES } from '../../../wdos/src/cog/programs.js';
+import { DisplayManager } from '../../../wdos/src/display/manager.js';
+import { TextDisplay } from '../../../wdos/src/display/text.js';
+import { SolidColorDisplay } from '../../../wdos/src/display/solid-color.js';
+import { PixelDisplay } from '../../../wdos/src/display/pixel.js';
+import { Sprite, SpriteDisplay } from '../../../wdos/src/display/sprite.js';
+import { TileDisplay } from '../../../wdos/src/display/tile.js';
+import { encodePng } from '../../../wdos/src/os/png.js';
+import { Machine, SYSCALL } from '../../../wdos/src/os/index.js';
+import { ATLAS, makeKeyboard, makeCanvas, pageOf } from '../../../wdos/tools/paces-fixtures.mjs';
 
-const root = fileURLToPath(new URL('.', import.meta.url));
+const root = fileURLToPath(new URL('../../', import.meta.url));
 export async function runProfile(profile) {
 if (!['default','expanded'].includes(profile)) throw new Error('unknown runtime profile');
 const expanded = profile === 'expanded', requested = expanded ? 256 : 64;
@@ -150,7 +150,7 @@ function projectVfs(audio) {
   const vfs = createRoot(audio ? {audio:()=>audio} : {});
   const seeded = seedRoot(vfs, [
     ...SEED_FILES,
-    ...COG_LIBRARY.map(path => [`/${path}`, readFileSync(new URL(`../wdos/${path}`, import.meta.url), 'utf8')]),
+    ...COG_LIBRARY.map(path => [`/${path}`, readFileSync(new URL(`../../../wdos/${path}`, import.meta.url), 'utf8')]),
     ...Object.entries(files),
   ]);
   assert.equal(seeded.failed, 0);
@@ -174,7 +174,7 @@ async function modelLines(lines, compiled) {
   const kernel = createCogKernel({
     config:APP_CONFIG,
     timeBudgetMs:20000,
-    readLib:path => readFileSync(new URL(`../wdos/${path}`, import.meta.url), 'utf8'),
+    readLib:path => readFileSync(new URL(`../../../wdos/${path}`, import.meta.url), 'utf8'),
   });
   const machine = new Machine({terminal, kernel, vfs:projectVfs()});
   try {

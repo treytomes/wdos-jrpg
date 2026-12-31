@@ -1,24 +1,24 @@
-import {errandJourney} from './tools/errand-journey.mjs';
+import {errandJourney} from './errand-journey.mjs';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { decodeAppBundle } from '../wdos/src/app/bundle.js';
-import { createApplication } from '../wdos/src/app/machine.js';
-import { COG_LIBRARY } from '../wdos/src/cog/kernel.js';
-import { COG_IMAGES, imagePath } from '../wdos/src/cog/images.js';
-import { DisplayManager } from '../wdos/src/display/manager.js';
-import { TextDisplay } from '../wdos/src/display/text.js';
-import { SolidColorDisplay } from '../wdos/src/display/solid-color.js';
-import { PixelDisplay } from '../wdos/src/display/pixel.js';
-import { SpriteDisplay } from '../wdos/src/display/sprite.js';
-import { TileDisplay } from '../wdos/src/display/tile.js';
-import { ATLAS, pageOf, makeKeyboard, makeCanvas } from '../wdos/tools/paces-fixtures.mjs';
-import { spawnNodeWorker } from '../wdos/tools/repl-worker-node.mjs';
+import { decodeAppBundle } from '../../../wdos/src/app/bundle.js';
+import { createApplication } from '../../../wdos/src/app/machine.js';
+import { COG_LIBRARY } from '../../../wdos/src/cog/kernel.js';
+import { COG_IMAGES, imagePath } from '../../../wdos/src/cog/images.js';
+import { DisplayManager } from '../../../wdos/src/display/manager.js';
+import { TextDisplay } from '../../../wdos/src/display/text.js';
+import { SolidColorDisplay } from '../../../wdos/src/display/solid-color.js';
+import { PixelDisplay } from '../../../wdos/src/display/pixel.js';
+import { SpriteDisplay } from '../../../wdos/src/display/sprite.js';
+import { TileDisplay } from '../../../wdos/src/display/tile.js';
+import { ATLAS, pageOf, makeKeyboard, makeCanvas } from '../../../wdos/tools/paces-fixtures.mjs';
+import { spawnNodeWorker } from '../../../wdos/tools/repl-worker-node.mjs';
 function data(path, code) {
   const bytes = Buffer.from(code);
   return { path, size: bytes.length, base64: bytes.toString('base64'),
     sha256: createHash('sha256').update(bytes).digest('hex') };
 }
-/** @param {import('../wdos/src/app/bundle.js').DecodedApp} bundle */
+/** @param {import('../../../wdos/src/app/bundle.js').DecodedApp} bundle */
 function host(bundle) {
   const keyboard = makeKeyboard(), manager = new DisplayManager(), page = pageOf(640, 480);
   manager.registerType(1, options => new SolidColorDisplay(options));
@@ -32,10 +32,10 @@ function host(bundle) {
   /** @type {string[]} */ const faults = [];
   /** @type {any[]} */ const posts = [];
   const application = createApplication({ app: bundle, text, page,
-    runtime: new Uint8Array(readFileSync(new URL('../wdos/assets/wasm/wdos-runtime.wasm', import.meta.url))),
-    compiler: new Uint8Array(readFileSync(new URL('../wdos/assets/wasm/wdos-compiler.wasm', import.meta.url))),
-    library: [...COG_LIBRARY.map(path => /** @type {const} */ (['/'+path,readFileSync(new URL('../wdos/'+path,import.meta.url),'utf8')])),
-      ...COG_IMAGES.map(path => /** @type {const} */ ([imagePath(path),readFileSync(new URL('../wdos/'+path,import.meta.url),'utf8')]))],
+    runtime: new Uint8Array(readFileSync(new URL('../../../wdos/assets/wasm/wdos-runtime.wasm', import.meta.url))),
+    compiler: new Uint8Array(readFileSync(new URL('../../../wdos/assets/wasm/wdos-compiler.wasm', import.meta.url))),
+    library: [...COG_LIBRARY.map(path => /** @type {const} */ (['/'+path,readFileSync(new URL('../../../wdos/'+path,import.meta.url),'utf8')])),
+      ...COG_IMAGES.map(path => /** @type {const} */ ([imagePath(path),readFileSync(new URL('../../../wdos/'+path,import.meta.url),'utf8')]))],
     onFault: message => faults.push(message),
     spawn: () => {
       const port = spawnNodeWorker();
@@ -57,9 +57,9 @@ function host(bundle) {
   return { application, keyboard, manager, page, text, faults, rows };
 }
 import assert from 'node:assert/strict';
-import { SYSCALL } from '../wdos/src/os/index.js';
-import {encodePng} from '../wdos/src/os/png.js';
-import {OPEN} from '../wdos/src/fs/status.js';
+import { SYSCALL } from '../../../wdos/src/os/index.js';
+import {encodePng} from '../../../wdos/src/os/png.js';
+import {OPEN} from '../../../wdos/src/fs/status.js';
 const manifest=JSON.parse(readFileSync('v5.app.json','utf8'));
 const source = manifest.files.map(f => data(f,readFileSync(f)));
 const hash = b => createHash('sha256').update(b).digest('hex');

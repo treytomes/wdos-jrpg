@@ -1,30 +1,37 @@
 // One serial, discoverable entry point. Importing it never runs suites.
 import { readdirSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
-export function discoverSuites(root) {
-  const units = [];
-  function scan(directory) {
-    for (const entry of readdirSync(directory, {withFileTypes:true})) {
-      const path = join(directory, entry.name);
-      if (entry.isDirectory()) scan(path);
-      else if (entry.isFile() && entry.name.endsWith('.test.mjs')) units.push(relative(root, path));
+// A *.test.mjs is always a unit inside tests/. Only host entry points
+// run in separate processes. Keep legacy root and tools entries discoverable.
+function inventory(root) {
+  const units = [], legacy = [], hosts = [], tools = [], syntax = [];
+  function scan(dir, group) {
+    for (const entry of readdirSync(join(root,dir), {withFileTypes:true})) {
+      const path = dir ? `${dir}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        if (path === 'tools') scan(path, tools);
+        else if (path === 'tests' || dir.startsWith('tests'))
+          scan(path, path === 'tests/host' ? hosts : group === hosts ? hosts : null);
+        continue;
+      }
+      if (!entry.isFile() || !entry.name.endsWith('.mjs')) continue;
+      syntax.push(path);
+      if (dir.startsWith('tests') && entry.name.endsWith('.test.mjs')) units.push(path);
+      else if (group && entry.name.startsWith('test-') && entry.name !== 'test-all.mjs') group.push(path);
     }
   }
-  if (readdirSync(root).includes('tests')) scan(join(root, 'tests'));
+  scan('', legacy);
   const suites = units.length ? [{name:'unit/guardrail tests', args:['--test', ...units.sort()]}] : [];
-  for (const directory of ['', 'tools']) {
-    if (directory && !readdirSync(root).includes(directory)) continue;
-    for (const entry of readdirSync(join(root, directory), {withFileTypes:true}).sort((a,b) => a.name.localeCompare(b.name))) {
-      if (!entry.isFile() || !/^test-.*\.mjs$/.test(entry.name) || entry.name === 'test-all.mjs') continue;
-      const path = directory ? `${directory}/${entry.name}` : entry.name;
-      suites.push({name:path, args:[path]});
-    }
+  for (const group of [legacy, hosts, tools]) {
+    for (const path of group.sort((a,b)=>a.localeCompare(b))) suites.push({name:path, args:[path]});
   }
-  return suites;
+  return {suites, syntax};
 }
+
+export function discoverSuites(root) { return inventory(root).suites; }
 
 export async function runSuites(root, suites, {stdio = 'inherit'} = {}) {
   const results = [];
@@ -45,14 +52,12 @@ export async function runSuites(root, suites, {stdio = 'inherit'} = {}) {
 
 async function main() {
   const root = fileURLToPath(new URL('../', import.meta.url));
-  const suites = discoverSuites(root);
+  const {suites, syntax} = inventory(root);
   if (process.argv.slice(2).length && process.argv.slice(2).join(' ') !== '--list')
     throw new Error('Usage: node tools/test-all.mjs [--list]');
   if (process.argv.includes('--list')) { console.log(JSON.stringify(suites, null, 2)); return; }
   if (!suites.length) throw new Error('No test suites discovered');
-  const syntaxFiles = new Set(['tools/test-all.mjs', 'tools/check-pr-policy.mjs',
-    ...suites.flatMap(suite => suite.args.filter(arg => arg.endsWith('.mjs')))]);
-  for (const path of syntaxFiles) {
+  for (const path of new Set(['tools/check-pr-policy.mjs', ...syntax])) {
     const result = spawnSync(process.execPath, ['--check', path], {cwd:root, stdio:'inherit'});
     if (result.status !== 0) throw new Error(`JavaScript syntax check failed: ${path}`);
   }

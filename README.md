@@ -129,6 +129,16 @@ Use the updated wdos runtime with per-tile Tiled properties and
 The paper-doll snapshots come from `../lisp-wdos/games/villager`; the original upstream JRPG
 remains independent. No new license has been assigned here.
 
+## Test layout
+
+Keep gameplay and portable scenario decisions in WDOS Lisp. The native drivers
+in `tests/host/` boot actual VMs and workers, inject input, and independently
+observe graphics, resources, faults and audio. `tests/*.test.mjs` covers repository
+and asset guardrails. `tools/` contains development commands, including packaging,
+Git policy, artifact output and the serial runner. List suites with
+`node tools/test-all.mjs --list`; run individual host scripts from the project root.
+Do not put tests into the standalone game manifest or add a second input owner.
+
 ## Villagers
 
 Eight authored identities live under `game/agents/`. Rowan, Lark, Bram and
@@ -539,11 +549,11 @@ From this folder:
 ```sh
 node ../wdos/bin/wdos.mjs tests.lisp
 node tools/test-vscode-boot.mjs
-node test-runtime.mjs
+node tests/host/test-runtime.mjs
 ```
 
 The headless test does not claim interactive graphics, physical input, audio or
-app acceptance. `test-runtime.mjs` additionally exercises a compiled worker with
+app acceptance. `tests/host/test-runtime.mjs` additionally exercises a compiled worker with
 native display objects and synthetic canvas/keyboard: all 1,024 map cells,
 rotated-path/junction and furniture pixels, tagged sign dialog, villager patrol/pause,
 foot alignment, entry/exit/reentry, resident speech and collision, indoor restart,

@@ -2,12 +2,12 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {typeLines} from '../wdos/tools/cog-transcripts.mjs';
-import {createRoot} from '../wdos/src/fs/root.js';
-import {seedRoot} from '../wdos/src/fs/seed.js';
-import {COG_LIBRARY} from '../wdos/src/cog/kernel.js';
-import {SEED_FILES} from '../wdos/src/cog/programs.js';
-import {decodePng} from '../wdos/src/os/png.js';
+import {typeLines} from '../../../wdos/tools/cog-transcripts.mjs';
+import {createRoot} from '../../../wdos/src/fs/root.js';
+import {seedRoot} from '../../../wdos/src/fs/seed.js';
+import {COG_LIBRARY} from '../../../wdos/src/cog/kernel.js';
+import {SEED_FILES} from '../../../wdos/src/cog/programs.js';
+import {decodePng} from '../../../wdos/src/os/png.js';
 
 const expected = {
   'villager-1': '25b4fe7a09498f3ee7ebdcde06753aed4400f98c53beb5bd96b2dae0387a052d',
@@ -19,7 +19,7 @@ const expected = {
   'cleaner': '9c6c1b2e9265b5044914f8c8d2879394aae25272044850243a88aa0940cbd466',
   'manager': '217733e8c121d0f1c9f8696e963b49c7de05ec4c2148ca96621feb7ad855723e',
  };
-const source = JSON.parse(readFileSync(new URL('./v5.app.json',import.meta.url))).files;
+const source = JSON.parse(readFileSync(new URL('../../v5.app.json',import.meta.url))).files;
 assert.equal(source.filter(p=>p.startsWith('game/agents/')).length,8);
 const probe=`(require 'svg) (require 'display) (require 'raster)
 (load "villagers.lisp")
@@ -32,8 +32,8 @@ const probe=`(require 'svg) (require 'display) (require 'raster)
 (display "cast rendered")`;
 const vfs=createRoot();
 const seeded=seedRoot(vfs,[...SEED_FILES,
-  ...COG_LIBRARY.map(path=>['/'+path,readFileSync(new URL('../wdos/'+path,import.meta.url),'utf8')]),
-  ...source.map(path=>['/home/'+path,readFileSync(new URL(path,import.meta.url),'utf8')]),
+  ...COG_LIBRARY.map(path=>['/'+path,readFileSync(new URL('../../../wdos/'+path,import.meta.url),'utf8')]),
+  ...source.map(path=>['/home/'+path,readFileSync(new URL('../../'+path,import.meta.url),'utf8')]),
   ['/home/cast-test.lisp',probe]]);
 assert.equal(seeded.failed,0);
 const out=await typeLines(['(run-file "/home/cast-test.lisp")'],{compiled:true,boot:true,vfs});
