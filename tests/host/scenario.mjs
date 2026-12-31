@@ -1,5 +1,6 @@
 // Evaluate trusted test source in a separate reference interpreter. No VM state
 // or host operations are exported to the plan. Only validated data crosses back.
+import {loadLocations, bindLocations} from './landmark-index.mjs';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {createCog, evaluate} from '../../../wdos/src/cog/index.js';
@@ -18,8 +19,10 @@ function argument(value) {
   throw Error('Invalid scenario argument');
 }
 const landmarks = readFileSync(new URL('../scenarios/landmarks.lisp', import.meta.url), 'utf8');
-export function readPlan(source, commands) {
+const snapshot = await loadLocations();
+export function readPlan(source, commands, locations = snapshot) {
   const vm = createCog({libRoot:'lib', readFile:readLibrary});
+  bindLocations(vm, locations);
   const result = evaluate(vm, `${landmarks}\n${source}`);
   assert.equal(result.error, null);
   assert.equal(result.exit, null);

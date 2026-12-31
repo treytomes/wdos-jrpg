@@ -165,9 +165,9 @@ Name a route with [scenario landmarks](tests/scenarios/landmarks.lisp):
 is a straight leg; give a waypoint at every turn. A route cannot cross a scene
 boundary. Keep portal actions and live patrol selection explicit. Adjacent legs
 in the same direction can share a range, but the host verifies every step.
-This is authored routing, not automatic pathfinding. These coordinates are
-currently test data: Tiled supports named rectangles, but the game’s scene
-validator does not yet admit a `landmark` object class.
+This is authored routing, not automatic pathfinding. The [Landmarks layers](#named-standing-cells-in-tiled)
+supply the positions. The Lisp scenario chooses the bends; low-level tests still
+check exact cells independently. A moved target may need a different approach.
 
 A walk such as `(up 13 7 10)` visits rows 13 through 7 at column 10. Ranges
 include both destinations, not the starting tile. `(doorway)` lets the host
@@ -510,6 +510,36 @@ Move these rectangles and edit the sign message in Tiled, then start a new run
 to reload them. Keep exactly one spawn, sign, portal and one Ground tile layer;
 the prototype validates tags and both portal destinations before installing a run.
 An empty tile is not walkable. Assets remain local; the upstream demo is unchanged.
+
+### Named standing cells in Tiled
+
+Open [inn.tmx](assets/maps/inn.tmx) or [mosswater.tmx](assets/maps/mosswater.tmx).
+Select the **Landmarks** object layer and use Tiled’s rectangle tool with snapping
+to the 64-pixel grid. Set **Class** to `landmark` and **Name** to a unique key
+within that scene. Use 1–64 ASCII lowercase letters or digits, starting with a
+letter, with optional single hyphens between parts. Keep the layer and objects
+visible in the saved map. These rectangles are metadata; the game draws nothing
+for them. Use one unrotated, in-bounds 64×64 rectangle on nonempty, nonsolid
+Ground. Do not use a point, polygon, tile object or a second Landmarks group.
+
+For example, `bedroom-door` marks the actual interior doorway at tile (3,6).
+`reception-counter` is the standing cell in front of Orin, not the solid desk.
+`pond-bank` is the approach, not the keepsake. A landmark is not a reservation,
+portal or pathfinding guarantee. Find roaming characters via live identity and
+interaction range instead. Keep spawn, sign, portal and actor tags in Entities.
+
+```lisp
+;; Given validated data from %jrpg-world-data:
+(%jrpg-landmark inn-data "bedroom-door")  ; => (inn 3 6)
+```
+
+Lookup returns a fresh list. A missing key is an error; older maps without a
+Landmarks layer still load for gameplay. Only the scenario adapter translates
+`mosswater` to `village`. It reads a fresh snapshot per test process with WDOS
+`tiled-load`, not an XML parser in JavaScript. Start a new run after edits.
+The 15 required bindings are in [landmarks.lisp](tests/scenarios/landmarks.lisp).
+If a named position changes deliberately, inspect the independent expectations
+and scenario turns before changing them. No stale coordinate fallback is used.
 
 ### Mosswater Inn
 

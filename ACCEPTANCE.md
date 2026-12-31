@@ -231,6 +231,14 @@ must work without the previous cache. This is not a Preview persistence test.
 - [ ] Complete both quests. Check Pip’s she/her lines, Rowan’s moving marker,
   the unchanged journal sequence, and no random loss or forgotten objectives.
 
+## #52 · Tiled landmarks (Trey Tomes, unverified)
+
+- [ ] Open both maps in Tiled. Check 11 inn and 4 village landmark rectangles,
+  including the bedroom threshold and the floor in front of reception.
+- [ ] In a fresh game, walk through the bedroom door, speak to Orin across
+  the counter and visit the pond. Check that the rectangles add no art,
+  collisions or interaction prompts. Record build and observations below.
+
 ## Record only what was observed
 
 App/build:
