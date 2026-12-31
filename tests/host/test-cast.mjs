@@ -21,15 +21,7 @@ const expected = {
  };
 const source = JSON.parse(readFileSync(new URL('../../v5.app.json',import.meta.url))).files;
 assert.equal(source.filter(p=>p.startsWith('game/agents/')).length,8);
-const probe=`(require 'svg) (require 'display) (require 'raster)
-(load "villagers.lisp")
-(define (render-cast binding)
-  (let* ((recipe (%jrpg-appearance (%jrpg-person binding)))
-         (img (svg->image (villager-document recipe 'south 0) 64 96)))
-    (save-image img (string-append "/home/" (symbol->string binding) ".png"))
-    (release-image! img)))
-(for-each render-cast '(${Object.keys(expected).join(' ')}))
-(display "cast rendered")`;
+const probe=readFileSync(new URL('../fixtures/render-cast.lisp',import.meta.url),'utf8');
 const vfs=createRoot();
 const seeded=seedRoot(vfs,[...SEED_FILES,
   ...COG_LIBRARY.map(path=>['/'+path,readFileSync(new URL('../../../wdos/'+path,import.meta.url),'utf8')]),

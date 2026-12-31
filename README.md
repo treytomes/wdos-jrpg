@@ -139,6 +139,39 @@ Git policy, artifact output and the serial runner. List suites with
 `node tools/test-all.mjs --list`; run individual host scripts from the project root.
 Do not put tests into the standalone game manifest or add a second input owner.
 
+### Following a test from Lisp to the host
+
+Start with [`tests/scenarios/the-long-way-home.lisp`](tests/scenarios/the-long-way-home.lisp).
+The pinned WDOS reference evaluator builds a list of steps for the selected patrol.
+The host checks the command names and argument representation before executing the
+plan against the live player. The scenario cannot award quest credit. It is trusted
+test source, not a user script or an alternative game engine. The host still checks
+actual dialogue, movement, markers and the journal. The cast and controlled runtime
+fixtures in `tests/fixtures/` load only into the test filesystem.
+
+```sh
+node tests/host/test-errand.mjs       # both quests using keyboard input
+node tests/host/test-cast.mjs         # compare the eight idle frames
+ROWAN_CASE=reset node tests/host/rowan-checks.mjs
+```
+
+### Optional host compiler experiment
+
+`tests/fixtures/peak-slots.lisp` demonstrates a pure resource policy, not a
+replacement for observing real host allocations. To run the separate experiment,
+use Node 24 with a clean, trusted WDOS compiler checkout at
+`8e711b52593ef5f6bc19a79c2cdad6dc010c9e63` with its build dependencies installed:
+
+```sh
+WDOS_COMPILER_ROOT=/path/to/compiler-checkout node tests/host/probe-compiler.mjs
+```
+
+The probe compiles in memory, uses the matching host runtime and compares 315
+cases against independent JS arithmetic. No emitted file is shipped. This newer
+compiler is **not** needed for normal development, testing or packaging. The game
+still uses the pin in CI. Keep VM instrumentation, worker control, browser audio
+activation, native filesystem operations and independent verification on the host.
+
 ## Villagers
 
 Eight authored identities live under `game/agents/`. Rowan, Lark, Bram and

@@ -1,0 +1,13 @@
+
+(load "jrpg.lisp")
+(define %jrpg-fixture-load-world %jrpg-load-world!)
+(define (%jrpg-load-world!)
+  (%jrpg-fixture-load-world) (set! jrpg-scene-spawn '(14 14)))
+(define %jrpg-fixture-residents %jrpg-make-residents)
+(define (%jrpg-make-residents tags)
+  (let ((all (%jrpg-fixture-residents tags)))
+    (for-each (lambda (npc)
+      (when (eq? (vector-ref npc 0) 'child)
+        (vector-set! npc 16 '#((10 13))) (%jrpg-npc-reset! npc))) all)
+    all))
+(guard (e (else (display "\nkeepsake-fixture-refused\n"))) (jrpg-run!))

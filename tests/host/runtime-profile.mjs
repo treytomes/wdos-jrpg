@@ -72,80 +72,9 @@ files['/home/jrpg.lisp'] = files['/home/jrpg.lisp']
   .replace('(%jrpg-make-villagers (or (jrpg-villager-seed) (get-internal-real-time)))', '(%jrpg-make-villagers 2026)');
 // Controlled positions in memory-VFS only: exercise actual gameplay collision
 // and touch dispatch without waiting for a randomly timed NPC encounter.
-files['/home/interaction-fixture.lisp'] = `
-(load "jrpg.lisp")
-(define %fixture-alert ui-alert-dialog)
-(define %fixture-drive ui-drive!)
-(define %fixture-ui %jrpg-ui)
-(define %fixture-quest #f)
-(define %fixture-rowan #f)
-(define %fixture-return #f)
-(define %fixture-mara #f)
-(define %fixture-replayed #f)
-(define (%jrpg-ui . args)
-  ;; Observe the actual run-owned quest vector; leave all UI arguments intact.
-  (set! %fixture-quest (list-ref args 15))
-  (apply %fixture-ui args))
-(define (ui-alert-dialog title message completion)
-  (when (equal? title "Rowan") (set! %fixture-rowan completion))
-  (when (equal? message "Try the east bank of the pond southwest of the crossroads.")
-    (set! %fixture-mara completion))
-  (when (equal? message "You found it! Thank you for bringing it back.")
-    (set! %fixture-return completion))
-  (%fixture-alert title message completion))
-(define (ui-drive! app driver)
-  (let ((wait (vector-ref driver 3)))
-    (vector-set! driver 3 (lambda ()
-      (when (and %fixture-return (not %fixture-replayed)
-                 (eq? (vector-ref %fixture-quest 0) 'not-started)
-                 (eq? jrpg-scene-id 'mosswater))
-        (set! %fixture-replayed #t)
-        (for-each (lambda (result)
-          (%fixture-rowan app result)
-          (unless (eq? (vector-ref %fixture-quest 2) 'locked) (error "stale errand"))
-          (%fixture-return app result)
-          (%fixture-mara app result)
-          (when (vector-ref %fixture-quest 1) (error "stale clue after reset"))
-          (unless (and (eq? (vector-ref %fixture-quest 0) 'not-started)
-                       (null? (%jrpg-quest-inventory (vector-ref %fixture-quest 0)))
-                       (not (ui-modal app)))
-            (error "stale return callback changed reset quest"))) '(#t #f))
-        (display "\\nstale-return-replayed\\n"))
-      (wait)))
-    (%fixture-drive app driver)))
-(define %jrpg-fixture-make-villagers %jrpg-make-villagers)
-(define (%jrpg-make-villagers seed)
-  (let* ((all (%jrpg-fixture-make-villagers seed)) (npc (car all))
-         (route '#((10 15) (11 15))))
-    (vector-set! npc 16 route) (%jrpg-npc-reset! npc)
-    (vector-set! npc 9 1200)
-    (for-each (lambda (other) (vector-set! other 9 100000)) (cdr all))
-    all))
-(jrpg-run!)
-`;
-files['/home/transition-fixture.lisp'] = `
-(load "jrpg.lisp")
-(define %jrpg-fixture-load-world %jrpg-load-world!)
-(define (%jrpg-load-world!)
-  (%jrpg-fixture-load-world)
-  (set! jrpg-scene-spawn '(14 14)))
-(jrpg-run!)
-`;
-// Direct data fixture: shorten only the approach, not quest/resource code.
-files['/home/keepsake-fixture.lisp'] = `
-(load "jrpg.lisp")
-(define %jrpg-fixture-load-world %jrpg-load-world!)
-(define (%jrpg-load-world!)
-  (%jrpg-fixture-load-world) (set! jrpg-scene-spawn '(14 14)))
-(define %jrpg-fixture-residents %jrpg-make-residents)
-(define (%jrpg-make-residents tags)
-  (let ((all (%jrpg-fixture-residents tags)))
-    (for-each (lambda (npc)
-      (when (eq? (vector-ref npc 0) 'child)
-        (vector-set! npc 16 '#((10 13))) (%jrpg-npc-reset! npc))) all)
-    all))
-(guard (e (else (display "\\nkeepsake-fixture-refused\\n"))) (jrpg-run!))
-`;
+for (const name of ['interaction-fixture', 'transition-fixture', 'keepsake-fixture']) {
+  files[`/home/${name}.lisp`] = readFileSync(new URL(`../fixtures/${name}.lisp`, import.meta.url), 'utf8');
+}
 function projectVfs(audio) {
   const vfs = createRoot(audio ? {audio:()=>audio} : {});
   const seeded = seedRoot(vfs, [
