@@ -11,7 +11,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: treytomes/wdos
-          ref: beac7a7e36fc2630e02b393a902cf9e6ff1061ec
+          ref: f439868bef8624e8cf8c3de54224ea4e8be33f80
           path: wdos
           persist-credentials: false
       - uses: actions/setup-node@v4

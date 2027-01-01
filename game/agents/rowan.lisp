@@ -1,0 +1,10 @@
+(define rowan-identity
+  '((id . rowan)
+    (binding . villager-1)
+    (home . mosswater)
+    (name . "Rowan")
+    (gender . male)
+    (occupation . "trail warden")
+    (visual-seed . 32879)
+    (traits watchful dependable protective reserved)
+    (speech . "Good day! I walk these trails to check that everyone gets home safely.")))

@@ -1,0 +1,10 @@
+(define lark-identity
+  '((id . lark)
+    (binding . villager-2)
+    (home . mosswater)
+    (name . "Lark")
+    (gender . female)
+    (occupation . "pond keeper")
+    (visual-seed . 6953)
+    (traits observant practical patient witty)
+    (speech . "See that stick poking out? Yesterday it was a fence post.")))

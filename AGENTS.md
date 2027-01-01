@@ -46,11 +46,15 @@ and load the project-local `sdd` skill before relevant work.
 
 - Node.js **24+** and Python **3.9+** are required. The sibling `../wdos` runtime
   must exist. CI pins its public commit
-  `beac7a7e36fc2630e02b393a902cf9e6ff1061ec`; do not silently change that pin.
-- The test command discovers recursive `tests/*.test.mjs`, root `test-*.mjs`
-  and `tools/test-*.mjs` scripts (excluding the runner itself), checks JavaScript
-  syntax, runs suites serially and exits nonzero on failure. New suites must
-  use these patterns. `node tools/test-all.mjs --list` inventories without running.
+  `f439868bef8624e8cf8c3de54224ea4e8be33f80`; do not silently change that pin.
+- Author game rules, content, portable checks and scenario sequences in WDOS Lisp.
+  Use generated host JS only where a measured need justifies an explicit boundary.
+  Keep host observations independent: Node owns process isolation, filesystem,
+  browser/VM events, resource accounting and fault injection. Never hide JS inside Lisp strings.
+- Put new standalone host tests in `tests/host/**/test-*.mjs` and unit tests
+  in `tests/**/*.test.mjs` (unit suffix takes precedence). Root and `tools/`
+  legacy entries remain discoverable. `node tools/test-all.mjs --list` inventories
+  without running. Keep isolated suites serial, syntax failures fatal and no skips.
 - No local services are required; no CI skips are allowlisted. Optional
   `node tools/vendor-villager.mjs --check` additionally needs the sibling
   `../lisp-wdos` checkout and is not a runtime/CI dependency.

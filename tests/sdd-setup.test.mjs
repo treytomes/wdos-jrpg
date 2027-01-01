@@ -125,8 +125,9 @@ test('CI runs read-only PR/main checks with a pinned public runtime and no secre
   assert.ok(!workflow.includes('pull_request_target'));
   assert.match(workflow, /contents: read/);
   assert.match(workflow, /persist-credentials: false/);
+  assert.match(workflow, /timeout-minutes: 45/);
   assert.match(workflow, /repository: treytomes\/wdos/);
-  assert.match(workflow, /ref: beac7a7e36fc2630e02b393a902cf9e6ff1061ec/);
+  assert.match(workflow, /ref: f439868bef8624e8cf8c3de54224ea4e8be33f80/);
   assert.match(workflow, /node tools\/test-all.mjs/);
   assert.match(workflow, /check-pr-policy.mjs/);
   assert.ok(!workflow.includes('secrets.'));
